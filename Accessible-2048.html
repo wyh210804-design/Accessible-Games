@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessible 2048</title>
+  <style>
+    /* CSS RESETS & ACCESSIBLE DARK THEME STYLING */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    /* VISUALLY HIDDEN ARIA LIVE ANNOUNCER */
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    /* HEADER STYLING */
+    header {
+      background-color: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0.75rem 1.25rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+    .header-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: #d97706;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: -0.04em;
+    }
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(217, 119, 6, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    /* TOOLBAR & BUTTON STYLING */
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.825rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      background-color: #334155;
+      color: #f8fafc;
+      position: relative;
+      outline: none;
+    }
+    .btn:hover, .btn:focus {
+      background-color: #475569;
+    }
+    .btn-amber {
+      background-color: #d97706;
+      color: #ffffff;
+      font-weight: 700;
+      border-color: #f59e0b;
+    }
+    .btn-amber:hover, .btn-amber:focus {
+      background-color: #f59e0b;
+      color: #0f172a;
+    }
+    .btn-danger {
+      background-color: rgba(153, 27, 27, 0.5);
+      color: #fca5a5;
+      border-color: rgba(220, 38, 38, 0.4);
+    }
+    .btn-danger:hover, .btn-danger:focus {
+      background-color: rgba(185, 28, 28, 0.7);
+    }
+    .btn-icon {
+      padding: 0.5rem;
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+    }
+
+    /* LIVE SPEECH SUBTITLE BAR */
+    .subtitle-bar {
+      max-width: 1280px;
+      width: calc(100% - 2.5rem);
+      margin: 0.75rem auto 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-left: 4px solid #06b6d4;
+      border-radius: 6px;
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .subtitle-icon {
+      color: #06b6d4;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .subtitle-text {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ACCESSIBLE SELECTOR RING FOR BUTTONS */
+    .selectable {
+      outline: none;
+    }
+    .selectable:focus, .selectable.selector-btn-active {
+      outline: 3px solid #06b6d4 !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.9), 0 0 4px rgba(6, 182, 212, 0.6) !important;
+      animation: btn-selector-pulse 1.2s infinite alternate ease-in-out;
+      z-index: 100;
+    }
+    @keyframes btn-selector-pulse {
+      0% { box-shadow: 0 0 10px rgba(6, 182, 212, 0.7), 0 0 2px rgba(6, 182, 212, 0.5); }
+      100% { box-shadow: 0 0 18px rgba(6, 182, 212, 1), 0 0 8px rgba(6, 182, 212, 0.8); }
+    }
+
+    /* STARTER SCREEN STYLING */
+    .starter-screen {
+      max-width: 900px;
+      width: calc(100% - 2.5rem);
+      margin: 2rem auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+    .starter-hero {
+      text-align: center;
+    }
+    .starter-hero-title {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+    .starter-hero-sub {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .starter-section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fbbf24;
+      margin-bottom: 0.75rem;
+    }
+
+    /* MODE GRID */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 0.75rem;
+    }
+    .format-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 0.9rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    .format-card:hover, .format-card:focus {
+      border-color: #64748b;
+      background: #172554;
+    }
+    .format-card.active-format {
+      border-color: #f59e0b;
+      background: rgba(217, 119, 6, 0.15);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+    .format-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+    .format-details {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    /* STARTER TOGGLES */
+    .starter-toggles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    .btn-toggle-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.825rem;
+      cursor: pointer;
+    }
+    .toggle-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: #334155;
+      color: #94a3b8;
+    }
+    .toggle-pill.pill-on {
+      background: #10b981;
+      color: #0f172a;
+    }
+
+    .start-action-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .btn-start-game {
+      width: 100%;
+      max-width: 360px;
+      padding: 0.9rem 1.75rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+      border: 1px solid #f59e0b;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.02em;
+    }
+    .btn-start-game:hover, .btn-start-game:focus {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.5);
+    }
+
+    /* MAIN WORKSPACE */
+    main {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 1.25rem 1.25rem;
+      flex-grow: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    @media (min-width: 1024px) {
+      main {
+        grid-template-columns: 7fr 5fr;
+      }
+    }
+
+    /* LEFT COLUMN: BOARD & HUD */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .hud-card {
+      width: 100%;
+      max-width: 580px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+    }
+    .hud-metric {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .hud-badge-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #fbbf24;
+    }
+    .hud-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .hud-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .score-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .score-pill-box {
+      background: #090d16;
+      border: 1px solid #334155;
+      padding: 0.25rem 0.7rem;
+      border-radius: 6px;
+      text-align: right;
+    }
+    .score-pill-lbl {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+    }
+    .digital-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fbbf24;
+      letter-spacing: 0.04em;
+    }
+
+    /* 2048 BOARD WRAPPER & GRID */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 4px solid #334155;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5);
+      background-color: #1e293b;
+      touch-action: none;
+    }
+    .grid-board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      position: relative;
+      gap: 8px;
+      padding: 10px;
+      background-color: #090d16;
+    }
+
+    /* BOARD THEMES */
+    .theme-slate .cell-empty.cell-light { background-color: #1e293b; }
+    .theme-slate .cell-empty.cell-dark  { background-color: #172033; }
+
+    .theme-amber .cell-empty.cell-light { background-color: #29221c; }
+    .theme-amber .cell-empty.cell-dark  { background-color: #1f1914; }
+
+    .theme-contrast .cell-empty.cell-light { background-color: #18181b; border: 1px solid #27272a; }
+    .theme-contrast .cell-empty.cell-dark  { background-color: #09090b; border: 1px solid #27272a; }
+
+    /* GRID CELLS & TILE VALUE STYLING */
+    .grid-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      user-select: none;
+      outline: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .grid-cell.cell-empty {
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .tile-value {
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      pointer-events: none;
+    }
+
+    /* HIGH-CONTRAST TILE COLOR PALETTE */
+    .val-2    { background-color: #334155; color: #f8fafc; box-shadow: inset 0 2px 0 rgba(255,255,255,0.15); }
+    .val-4    { background-color: #475569; color: #fef3c7; box-shadow: inset 0 2px 0 rgba(255,255,255,0.18); }
+    .val-8    { background-color: #b45309; color: #ffffff; box-shadow: inset 0 2px 0 rgba(255,255,255,0.22); }
+    .val-16   { background-color: #c2410c; color: #ffffff; box-shadow: inset 0 2px 0 rgba(255,255,255,0.22); }
+    .val-32   { background-color: #b91c1c; color: #ffffff; box-shadow: inset 0 2px 0 rgba(255,255,255,0.22); }
+    .val-64   { background-color: #991b1b; color: #fef08a; box-shadow: inset 0 2px 0 rgba(255,255,255,0.25); }
+    .val-128  { background-color: #0369a1; color: #ffffff; box-shadow: 0 0 12px rgba(2, 132, 199, 0.45); }
+    .val-256  { background-color: #0d9488; color: #ffffff; box-shadow: 0 0 14px rgba(13, 148, 136, 0.5); }
+    .val-512  { background-color: #6d28d9; color: #ffffff; box-shadow: 0 0 16px rgba(124, 58, 237, 0.55); }
+    .val-1024 { background-color: #d97706; color: #0f172a; box-shadow: 0 0 18px rgba(245, 158, 11, 0.65); }
+    .val-2048 { background-color: #fbbf24; color: #0f172a; box-shadow: 0 0 24px rgba(251, 191, 36, 0.9); }
+    .val-super { background-color: #10b981; color: #0f172a; box-shadow: 0 0 26px rgba(16, 185, 129, 0.95); }
+
+    @keyframes tile-pop-in {
+      0% { transform: scale(0.55); opacity: 0.4; }
+      75% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes tile-merge-pulse {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .tile-new {
+      animation: tile-pop-in 0.18s ease-out;
+    }
+    .tile-merged {
+      animation: tile-merge-pulse 0.2s ease-out;
+    }
+
+    /* COORDINATE OVERLAY */
+    .coord-tag {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    .cell-empty .coord-tag { color: #94a3b8; }
+    .val-2 .coord-tag, .val-4 .coord-tag, .val-8 .coord-tag,
+    .val-16 .coord-tag, .val-32 .coord-tag, .val-64 .coord-tag,
+    .val-128 .coord-tag, .val-256 .coord-tag, .val-512 .coord-tag {
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .val-1024 .coord-tag, .val-2048 .coord-tag, .val-super .coord-tag {
+      color: rgba(15, 23, 42, 0.85);
+    }
+
+    .spawn-badge {
+      position: absolute;
+      bottom: 4px;
+      right: 6px;
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(6, 182, 212, 0.25);
+      color: #67e8f9;
+      pointer-events: none;
+    }
+
+    /* BOARD RETICLE */
+    .grid-cell.cursor-sq, .grid-cell:focus {
+      outline: 3px solid #06b6d4 !important;
+      outline-offset: -2px;
+      box-shadow: inset 0 0 16px rgba(6, 182, 212, 0.9), 0 0 18px rgba(6, 182, 212, 0.8) !important;
+      z-index: 10;
+    }
+    .grid-cell.cursor-sq.cursor-shake {
+      animation: reticle-shake 0.25s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes reticle-shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(3px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    /* DIRECT COMMAND INPUT BAR */
+    .algebraic-input-container {
+      width: 100%;
+      max-width: 580px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .algebraic-input-container label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+    .algebraic-input {
+      flex-grow: 1;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .algebraic-input:focus {
+      border-color: #06b6d4;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    }
+
+    /* KEYBOARD GUIDE BAR */
+    .keyboard-guide-bar {
+      width: 100%;
+      max-width: 580px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.725rem;
+      color: #94a3b8;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    kbd {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fbbf24;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      font-size: 0.75rem;
+    }
+
+    /* RIGHT COLUMN: CONTROLS & LOG */
+    .control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    .status-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .turn-status {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .status-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #64748b;
+      background: #10b981;
+    }
+    .status-dot.dot-danger { background: #ef4444; }
+    .status-dot.dot-win { background: #fbbf24; }
+
+    .status-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .status-main {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* KEYBOARD CONTROL HELP CARD */
+    .help-card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-top: 0.5rem;
+    }
+    .help-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+      padding-bottom: 0.3rem;
+      gap: 0.5rem;
+    }
+    .help-row-group {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fbbf24;
+      margin-top: 0.3rem;
+    }
+
+    /* SLIDE LOG TABLE */
+    .history-card {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 210px;
+    }
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+    .move-counter {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .history-table-container {
+      flex-grow: 1;
+      overflow-y: auto;
+      max-height: 185px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.825rem;
+    }
+    .history-table th {
+      text-align: left;
+      padding: 0.35rem 0.5rem;
+      color: #64748b;
+      border-bottom: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      background-color: #1e293b;
+    }
+    .history-table td {
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    }
+    .log-dir { color: #38bdf8; font-weight: 700; }
+    .log-merge { color: #fbbf24; font-weight: 700; }
+    .log-shift { color: #cbd5e1; font-weight: 600; }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid #334155;
+    }
+    .action-row .btn {
+      flex: 1 1 calc(48% - 0.4rem);
+      min-width: 110px;
+    }
+
+    /* MODAL POPUPS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-box {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 1.5rem;
+      max-width: 440px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+    .modal-overlay.active .modal-box {
+      transform: scale(1);
+    }
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.35rem;
+    }
+    .modal-desc {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 1.25rem;
+      line-height: 1.45;
+    }
+
+    footer {
+      background-color: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding: 0.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body class="theme-slate">
+
+  <!-- VISUALLY HIDDEN ARIA LIVE ANNOUNCER -->
+  <div id="aria-live-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- TOP HEADER TOOLBAR -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">2048</div>
+        <div>
+          <h1 class="brand-title">
+            Accessible 2048 <span class="badge">1.0</span>
+          </h1>
+          <p class="brand-sub">Blind & Low-Vision Spatial Puzzle Engine</p>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="btn-sound" class="btn btn-icon selectable" data-label="Audio Earcons and Chimes" title="Toggle Audio Earcons & Chimes">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v6a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>
+        </button>
+        <button id="btn-voice-mode" class="btn btn-icon selectable" data-label="Voice Output Mode" title="Cycle Voice Output Mode">
+          <svg id="icon-voice-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          <svg id="icon-voice-aria" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" style="display:none;"><path d="M2 12h5l2 8 4-16 2 8h7"></path></svg>
+          <svg id="icon-voice-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        </button>
+        <button id="btn-theme" class="btn btn-icon selectable" data-label="Change Board Aesthetics" title="Cycle Board Aesthetics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a7 7 0 1 0 10 7"></path></svg>
+        </button>
+        <button id="btn-new-game" class="btn btn-amber selectable" data-label="Configure New Board">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Board
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE SPEECH SUBTITLE BAR -->
+  <div class="subtitle-bar">
+    <div class="subtitle-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+    </div>
+    <div id="subtitle-text" class="subtitle-text">Welcome to Accessible 2048. Board Setup screen ready.</div>
+  </div>
+
+  <!-- STARTER SCREEN (SETUP ON LOAD) -->
+  <section id="starter-screen" class="starter-screen">
+    <div class="starter-hero">
+      <h2 class="starter-hero-title">Board Setup & Accessibility Settings</h2>
+      <p class="starter-hero-sub">Select your grid size and accessibility controls. Use <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or <kbd>Arrow Keys</kbd> to navigate, <kbd>Space</kbd> to select, or press <kbd>Start Game</kbd> to begin.</p>
+    </div>
+
+    <div>
+      <div class="starter-section-title">Select Grid Mode</div>
+      <div class="mode-grid" id="starter-mode-grid">
+        <button class="format-card selectable" data-size="3" data-target="512" data-label="Mode: Mini 3 by 3 grid, target 512">
+          <span class="format-name">Mini 3×3</span>
+          <span class="format-details">9 Tiles | Target 512</span>
+        </button>
+        <button class="format-card selectable active-format" data-size="4" data-target="2048" data-label="Mode: Classic 4 by 4 grid, target 2048">
+          <span class="format-name">Classic 4×4</span>
+          <span class="format-details">16 Tiles | Target 2048</span>
+        </button>
+        <button class="format-card selectable" data-size="5" data-target="4096" data-label="Mode: Big 5 by 5 grid, target 4096">
+          <span class="format-name">Big 5×5</span>
+          <span class="format-details">25 Tiles | Target 4096</span>
+        </button>
+        <button class="format-card selectable" data-size="4" data-target="0" data-label="Mode: Endless 4 by 4 grid, no target cap">
+          <span class="format-name">Endless 4×4</span>
+          <span class="format-details">16 Tiles | High Score</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="starter-section-title">Accessibility & Audio Controls</div>
+      <div class="starter-toggles">
+        <button id="starter-btn-voicemode" class="btn-toggle-switch selectable" data-label="Voice Output Mode">
+          <span>Voice Output Mode</span>
+          <span id="starter-pill-voicemode" class="toggle-pill pill-on">Built-in Voice</span>
+        </button>
+        <button id="starter-btn-earcons" class="btn-toggle-switch selectable" data-label="Audio Earcons and Chimes">
+          <span>Audio Earcons & Chimes</span>
+          <span id="starter-pill-earcons" class="toggle-pill pill-on">ON</span>
+        </button>
+        <button id="starter-btn-verbose" class="btn-toggle-switch selectable" data-label="Slide Speech Detail Level">
+          <span>Slide Speech Announcements</span>
+          <span id="starter-pill-verbose" class="toggle-pill pill-on">Detailed</span>
+        </button>
+        <button id="starter-btn-read-controls" class="btn-toggle-switch selectable" data-label="Read Keyboard Controls Guide">
+          <span>Read Keyboard Shortcuts Guide</span>
+          <span class="toggle-pill pill-on">SPEAK</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="start-action-container">
+      <button id="btn-start-game" class="btn-start-game selectable" data-label="Start 2048 Game Now">
+        Start Game
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN GAME WORKSPACE (HIDDEN INITIALLY) -->
+  <main id="game-workspace" style="display: none;">
+    <!-- LEFT: 2048 BOARD & HUD -->
+    <section class="board-column">
+      <div id="top-hud" class="hud-card selectable" data-label="Score and Best Score Summary" tabindex="0">
+        <div class="hud-metric">
+          <div class="hud-badge-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div>
+            <div class="hud-label">Active Mode</div>
+            <div id="hud-mode-info" class="hud-value">Classic 4×4</div>
+          </div>
+        </div>
+        <div class="score-cluster">
+          <div class="score-pill-box">
+            <div class="score-pill-lbl">Score</div>
+            <div id="score-counter" class="digital-counter">0</div>
+          </div>
+          <div class="score-pill-box">
+            <div class="score-pill-lbl">Best</div>
+            <div id="best-counter" class="digital-counter" style="color: #34d399;">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2048 BOARD DISPLAY -->
+      <div class="board-wrapper">
+        <div id="game-board" class="grid-board" role="grid" aria-label="2048 Puzzle Grid"></div>
+      </div>
+
+      <!-- DIRECT COMMAND INPUT -->
+      <div class="algebraic-input-container">
+        <label for="cmd-input">Cmd (G):</label>
+        <input type="text" id="cmd-input" class="algebraic-input" placeholder="e.g. U / D / L / R (slide), B3 or J B3 (jump to cell)" autocomplete="off" spellcheck="false">
+      </div>
+
+      <!-- KEYBOARD ACCESSIBILITY QUICK GUIDE BAR -->
+      <div class="keyboard-guide-bar">
+        <span><kbd>Arrows</kbd> Slide</span>
+        <span>&bull;</span>
+        <span><kbd>I/J/K/L</kbd> Reticle</span>
+        <span>&bull;</span>
+        <span><kbd>Space</kbd> Inspect</span>
+        <span>&bull;</span>
+        <span><kbd>E</kbd> Preview</span>
+        <span>&bull;</span>
+        <span><kbd>A</kbd> Neighbors</span>
+        <span>&bull;</span>
+        <span><kbd>R/F/D</kbd> Lines</span>
+        <span>&bull;</span>
+        <span><kbd>W</kbd> Tiles</span>
+        <span>&bull;</span>
+        <span><kbd>G</kbd> Cmd</span>
+        <span>&bull;</span>
+        <span><kbd>H</kbd> Help</span>
+      </div>
+
+      <div id="bottom-hud" class="hud-card selectable" data-label="Highest Tile and Open Spaces Summary" tabindex="0">
+        <div class="hud-metric">
+          <div class="hud-badge-icon" style="color: #38bdf8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </div>
+          <div>
+            <div class="hud-label">Board Capacity</div>
+            <div id="empty-cells-text" class="hud-value">14 open spaces</div>
+          </div>
+        </div>
+        <div class="score-cluster">
+          <div class="score-pill-box">
+            <div class="score-pill-lbl">Peak Tile</div>
+            <div id="max-tile-counter" class="digital-counter" style="color: #38bdf8;">2</div>
+          </div>
+          <div class="score-pill-box">
+            <div class="score-pill-lbl">Moves</div>
+            <div id="moves-counter" class="digital-counter" style="color: #cbd5e1;">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS & LOG -->
+    <section class="control-column">
+      <div class="card status-card">
+        <div class="turn-status">
+          <div id="status-dot" class="status-dot"></div>
+          <div>
+            <div class="status-lbl">Puzzle Status</div>
+            <div id="status-text" class="status-main">Active Puzzle</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEYBOARD CONTROL HELP CARD -->
+      <div class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="section-title">Clustered Keyboard Shortcuts Guide</div>
+          <button id="btn-read-controls" class="btn btn-amber selectable" data-label="Read Keyboard Controls Guide" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+            Read Controls
+          </button>
+        </div>
+        <div class="help-card-content">
+          <div class="help-row-group">Tile Sliding & Reticle Navigation</div>
+          <div class="help-row"><span>Slide & Merge Board (Up / Left / Down / Right)</span> <span><kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd></span></div>
+          <div class="help-row"><span>Move Inspection Reticle (Up / Left / Down / Right)</span> <span><kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></div>
+          <div class="help-row"><span>Inspect Focused Cell & Merge Neighbors / Click</span> <span><kbd>Space</kbd> or <kbd>Enter</kbd></span></div>
+          <div class="help-row"><span>Cycle Non-Empty Tiles on Board</span> <span><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></span></div>
+          <div class="help-row"><span>Return Focus to Board Grid</span> <span><kbd>X</kbd> or <kbd>Esc</kbd></span></div>
+
+          <div class="help-row-group">Left-Hand Tactical Board Scanners</div>
+          <div class="help-row"><span>Preview Valid Slides & Merges in All 4 Directions</span> <span><kbd>E</kbd></span></div>
+          <div class="help-row"><span>Analyze Orthogonal Neighbors Around Reticle</span> <span><kbd>A</kbd></span></div>
+          <div class="help-row"><span>Scan Current Row / Column / Diagonals</span> <span><kbd>R</kbd> / <kbd>F</kbd> / <kbd>D</kbd></span></div>
+          <div class="help-row"><span>Read Active Tiles Roster (Highest to Lowest)</span> <span><kbd>W</kbd></span></div>
+          <div class="help-row"><span>Status & Last Slide Recap</span> <span><kbd>S</kbd></span></div>
+
+          <div class="help-row-group">Direct Command Box & Voice Settings</div>
+          <div class="help-row"><span>Open Direct Command Box</span> <span><kbd>G</kbd></span></div>
+          <div class="help-row"><span>Command Format: Slide / Jump to Cell</span> <span><kbd>U/D/L/R</kbd> or <kbd>B2</kbd> / <kbd>J B2</kbd></span></div>
+          <div class="help-row"><span>Announce Score, Best Tile & Open Spaces</span> <span><kbd>T</kbd></span></div>
+          <div class="help-row"><span>Slower Speech Rate / Faster Speech Rate</span> <span><kbd>C</kbd> / <kbd>B</kbd></span></div>
+          <div class="help-row"><span>Cycle Voice Mode (Built-in / ARIA / Muted)</span> <span><kbd>V</kbd></span></div>
+          <div class="help-row"><span>Spoken Keyboard & Command Format Guide</span> <span><kbd>H</kbd></span></div>
+        </div>
+      </div>
+
+      <!-- SLIDE ACTION LOG TABLE -->
+      <div class="card history-card">
+        <div class="history-header">
+          <span class="section-title">Slide Log</span>
+          <span id="log-counter" class="move-counter">0 slides</span>
+        </div>
+        <div id="history-scroll" class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th style="width:16%;">#</th>
+                <th style="width:30%;">Slide</th>
+                <th style="width:54%;">Merges & Spawn</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-restart-same" class="btn btn-danger selectable" data-label="Restart Current Grid">Restart</button>
+          <button id="btn-match-result" class="btn btn-amber selectable" data-label="View Game Result Summary" style="display: none;">Result</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Accessible 2048 &bull; Blind & Low-Vision Spatial Audio Interface
+  </footer>
+
+  <!-- TARGET REACHED (2048 MILESTONE) MODAL -->
+  <div id="milestone-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="milestone-title" class="modal-title">2048 Reached!</h3>
+      <p id="milestone-reason" class="modal-desc">You forged the 2048 tile! Continue playing for a higher score or start a fresh grid.</p>
+      <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:1rem;">
+        <button id="modal-btn-continue" class="btn btn-amber selectable" data-label="Keep Playing Endless Mode">Keep Playing</button>
+        <button id="modal-btn-milestone-restart" class="btn selectable" data-label="Start New Board">New Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameover-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="gameover-title" class="modal-title">No Moves Left</h3>
+      <p id="gameover-reason" class="modal-desc">The grid is full and no adjacent tiles can merge.</p>
+      <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:1rem;">
+        <button id="modal-btn-restart" class="btn btn-amber selectable" data-label="Play Again">Play Again</button>
+        <button id="modal-btn-inspect" class="btn selectable" data-label="Inspect Final Board">Inspect Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    const FILES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    /* ==========================================================================
+       1. SPATIAL AUDIO EARCON SYNTHESIZER (WEB AUDIO API)
+       ========================================================================== */
+    class Game2048SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.unlocked = false;
+        this.bindUnlockListeners();
+      }
+
+      bindUnlockListeners() {
+        const unlock = () => {
+          this.unlocked = true;
+          this.init();
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (this.ctx && this.ctx.state === 'running') {
+            ['keydown', 'pointerdown', 'touchstart'].forEach(evt =>
+              window.removeEventListener(evt, unlock, true)
+            );
+          }
+        };
+        ['keydown', 'pointerdown', 'touchstart'].forEach(evt =>
+          window.addEventListener(evt, unlock, { capture: true, passive: true })
+        );
+      }
+
+      init() {
+        if (!this.unlocked) return;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+      }
+
+      play(type, value = 0) {
+        if (this.muted || !this.unlocked) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const trigger = () => {
+          const now = this.ctx.currentTime;
+          try {
+            if (type === 'tick-light') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(520, now);
+              osc.frequency.exponentialRampToValueAtTime(260, now + 0.02);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.02);
+            } else if (type === 'tick-dark') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(380, now);
+              osc.frequency.exponentialRampToValueAtTime(190, now + 0.02);
+              gain.gain.setValueAtTime(0.13, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.02);
+            } else if (type === 'tile-tone') {
+              const exp = Math.max(1, Math.min(12, Math.round(Math.log2(value || 2))));
+              const freq = 240 * Math.pow(1.135, exp - 1);
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.17, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.07);
+            } else if (type === 'slide') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(310, now);
+              osc.frequency.exponentialRampToValueAtTime(420, now + 0.055);
+              gain.gain.setValueAtTime(0.14, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.065);
+            } else if (type === 'merge') {
+              const exp = Math.max(2, Math.min(12, Math.round(Math.log2(value || 4))));
+              const baseFreq = 260 * Math.pow(1.12, exp - 1);
+              [baseFreq, baseFreq * 1.25].forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.035);
+                gain.gain.setValueAtTime(0.18, now + i * 0.035);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.07);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now + i * 0.035); osc.stop(now + i * 0.035 + 0.075);
+              });
+            } else if (type === 'edge-bump') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(110, now);
+              osc.frequency.exponentialRampToValueAtTime(55, now + 0.05);
+              gain.gain.setValueAtTime(0.25, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'btn-click') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+              gain.gain.setValueAtTime(0.18, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'invalid') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(130, now);
+              gain.gain.setValueAtTime(0.2, now);
+              gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.12);
+            } else if (type === 'victory') {
+              [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const startTime = now + idx * 0.09;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.22, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(startTime); osc.stop(startTime + 0.46);
+              });
+            } else if (type === 'gameover') {
+              [523.25, 440, 349.23, 261.63].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const startTime = now + idx * 0.12;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.24, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.5);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(startTime); osc.stop(startTime + 0.51);
+              });
+            }
+          } catch (e) {}
+        };
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().then(trigger).catch(() => {});
+        } else {
+          trigger();
+        }
+      }
+    }
+
+    const soundEngine = new Game2048SoundEngine();
+
+    /* ==========================================================================
+       1B. ACCESSIBLE SPEECH & ARIA LIVE ANNOUNCER
+       ========================================================================== */
+    class Game2048SpeechEngine {
+      constructor() {
+        this.mode = 'builtin'; // 'builtin' | 'aria' | 'muted'
+        this.speechRate = 1.15;
+        this.voice = null;
+        this.subtitleEl = document.getElementById('subtitle-text');
+        this.ariaAnnouncerEl = document.getElementById('aria-live-announcer');
+        this.initVoice();
+      }
+
+      initVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const setVoice = () => {
+          try {
+            const voices = window.speechSynthesis.getVoices();
+            if (voices && voices.length > 0) {
+              this.voice = voices.find(v => v.lang && v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel')))
+                        || voices.find(v => v.lang && v.lang.startsWith('en'))
+                        || voices[0] || null;
+            }
+          } catch (e) {
+            this.voice = null;
+          }
+        };
+        setVoice();
+        if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
+          speechSynthesis.onvoiceschanged = setVoice;
+        }
+      }
+
+      speak(text) {
+        if (this.subtitleEl) this.subtitleEl.textContent = text;
+        if (this.ariaAnnouncerEl) {
+          this.ariaAnnouncerEl.textContent = '';
+          void this.ariaAnnouncerEl.offsetWidth;
+          this.ariaAnnouncerEl.textContent = text;
+        }
+
+        if (this.mode !== 'builtin' || !('speechSynthesis' in window)) return;
+
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          if (this.voice) utterance.voice = this.voice;
+          utterance.rate = this.speechRate;
+          utterance.pitch = 1.0;
+          utterance.volume = 1.0;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
+      }
+
+      adjustRate(delta) {
+        let newRate = Math.round((this.speechRate + delta) * 10) / 10;
+        if (newRate < 0.7) newRate = 0.7;
+        if (newRate > 2.2) newRate = 2.2;
+        this.speechRate = newRate;
+        this.speak(`Speech rate ${this.speechRate}x`);
+      }
+    }
+
+    const speechEngine = new Game2048SpeechEngine();
+
+    /* ==========================================================================
+       2. 2048 PUZZLE RULES & SIMULATION ENGINE
+       ========================================================================== */
+    class Game2048Engine {
+      constructor() {
+        this.size = 4;
+        this.targetTile = 2048;
+        this.bestScore = this.loadBestScore();
+        this.reset(4, 2048);
+      }
+
+      loadBestScore() {
+        try {
+          return parseInt(localStorage.getItem('accessible_2048_best') || '0', 10) || 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      saveBestScore() {
+        try {
+          localStorage.setItem('accessible_2048_best', String(this.bestScore));
+        } catch (e) {}
+      }
+
+      reset(size = this.size, targetTile = this.targetTile) {
+        this.size = size;
+        this.targetTile = targetTile;
+        this.grid = Array(size).fill(null).map(() => Array(size).fill(0));
+        this.score = 0;
+        this.moveCount = 0;
+        this.isGameOver = false;
+        this.targetCelebrated = false;
+        this.lastSpawnCoord = null;
+        this.mergedCoords = [];
+        this.moveLog = [];
+
+        this.spawnRandomTile();
+        const second = this.spawnRandomTile();
+        this.lastSpawnCoord = second;
+      }
+
+      coordName(r, c) {
+        return `${FILES[c]}${r + 1}`;
+      }
+
+      spokenCoord(r, c) {
+        return `${FILES[c]} ${r + 1}`;
+      }
+
+      cloneGrid(grid = this.grid) {
+        return grid.map(row => [...row]);
+      }
+
+      getEmptyCells(grid = this.grid) {
+        const empty = [];
+        for (let r = 0; r < this.size; r++) {
+          for (let c = 0; c < this.size; c++) {
+            if (grid[r][c] === 0) empty.push({ r, c });
+          }
+        }
+        return empty;
+      }
+
+      getHighestTile() {
+        let maxVal = 0;
+        for (let r = 0; r < this.size; r++) {
+          for (let c = 0; c < this.size; c++) {
+            if (this.grid[r][c] > maxVal) maxVal = this.grid[r][c];
+          }
+        }
+        return maxVal;
+      }
+
+      spawnRandomTile() {
+        const empty = this.getEmptyCells();
+        if (empty.length === 0) return null;
+        const pick = empty[Math.floor(Math.random() * empty.length)];
+        const val = Math.random() < 0.9 ? 2 : 4;
+        this.grid[pick.r][pick.c] = val;
+        return { r: pick.r, c: pick.c, val };
+      }
+
+      // Pure line compression & single-merge logic
+      processLine(line) {
+        const nonZero = line.filter(v => v !== 0);
+        const result = [];
+        const merges = [];
+        let points = 0;
+        let i = 0;
+
+        while (i < nonZero.length) {
+          if (i + 1 < nonZero.length && nonZero[i] === nonZero[i + 1]) {
+            const mergedVal = nonZero[i] * 2;
+            const destIdx = result.length;
+            result.push(mergedVal);
+            merges.push({ index: destIdx, value: mergedVal });
+            points += mergedVal;
+            i += 2;
+          } else {
+            result.push(nonZero[i]);
+            i += 1;
+          }
+        }
+
+        while (result.length < this.size) {
+          result.push(0);
+        }
+
+        const changed = result.some((val, idx) => val !== line[idx]);
+        return { line: result, changed, points, merges };
+      }
+
+      // Simulate slide in any direction ('up' | 'down' | 'left' | 'right') without mutating state
+      simulateSlide(dir, sourceGrid = this.grid) {
+        const nextGrid = this.cloneGrid(sourceGrid);
+        let anyChanged = false;
+        let totalPoints = 0;
+        const mergedCells = [];
+
+        if (dir === 'left' || dir === 'right') {
+          for (let r = 0; r < this.size; r++) {
+            const rawLine = dir === 'left' ? [...sourceGrid[r]] : [...sourceGrid[r]].reverse();
+            const { line, changed, points, merges } = this.processLine(rawLine);
+            if (changed) anyChanged = true;
+            totalPoints += points;
+            const finalLine = dir === 'left' ? line : [...line].reverse();
+            nextGrid[r] = finalLine;
+            merges.forEach(m => {
+              const col = dir === 'left' ? m.index : (this.size - 1 - m.index);
+              mergedCells.push({ r, c: col, value: m.value });
+            });
+          }
+        } else {
+          for (let c = 0; c < this.size; c++) {
+            const colArr = [];
+            for (let r = 0; r < this.size; r++) colArr.push(sourceGrid[r][c]);
+            const rawLine = dir === 'up' ? colArr : [...colArr].reverse();
+            const { line, changed, points, merges } = this.processLine(rawLine);
+            if (changed) anyChanged = true;
+            totalPoints += points;
+            const finalLine = dir === 'up' ? line : [...line].reverse();
+            for (let r = 0; r < this.size; r++) nextGrid[r][c] = finalLine[r];
+            merges.forEach(m => {
+              const row = dir === 'up' ? m.index : (this.size - 1 - m.index);
+              mergedCells.push({ r: row, c, value: m.value });
+            });
+          }
+        }
+
+        return { nextGrid, changed: anyChanged, points: totalPoints, mergedCells };
+      }
+
+      slide(dir) {
+        if (this.isGameOver) return { status: 'gameover' };
+
+        const sim = this.simulateSlide(dir);
+        if (!sim.changed) {
+          return { status: 'blocked', dir };
+        }
+
+        this.grid = sim.nextGrid;
+        this.score += sim.points;
+        if (this.score > this.bestScore) {
+          this.bestScore = this.score;
+          this.saveBestScore();
+        }
+        this.moveCount++;
+        this.mergedCoords = sim.mergedCells;
+
+        const spawned = this.spawnRandomTile();
+        this.lastSpawnCoord = spawned;
+
+        const dirLabel = dir.charAt(0).toUpperCase() + dir.slice(1);
+        const mergeSummary = sim.mergedCells.length > 0
+          ? sim.mergedCells.map(m => `${m.value}@${this.coordName(m.r, m.c)}`).join(', ')
+          : 'Shifted';
+        const spawnSummary = spawned ? `+${spawned.val}@${this.coordName(spawned.r, spawned.c)}` : '';
+        this.moveLog.push({
+          dir: dirLabel,
+          hasMerge: sim.mergedCells.length > 0,
+          detail: `${mergeSummary} (${spawnSummary})`
+        });
+
+        let reachedMilestone = false;
+        if (this.targetTile > 0 && !this.targetCelebrated && this.getHighestTile() >= this.targetTile) {
+          this.targetCelebrated = true;
+          reachedMilestone = true;
+        }
+
+        const canStillMove = this.hasAnyValidMove();
+        if (!canStillMove) {
+          this.isGameOver = true;
+        }
+
+        return {
+          status: 'moved',
+          dir,
+          points: sim.points,
+          mergedCells: sim.mergedCells,
+          spawned,
+          reachedMilestone,
+          isGameOver: this.isGameOver
+        };
+      }
+
+      hasAnyValidMove() {
+        if (this.getEmptyCells().length > 0) return true;
+        return ['up', 'down', 'left', 'right'].some(dir => this.simulateSlide(dir).changed);
+      }
+    }
+
+    /* ==========================================================================
+       3. ACCESSIBLE UI CONTROLLER & 2D SPATIAL SELECTOR ENGINE
+       ========================================================================== */
+    class Game2048UI {
+      constructor() {
+        this.engine = new Game2048Engine();
+
+        this.currentScreen = 'starter'; // 'starter' | 'game'
+        this.selectorMode = 'button';   // 'board' | 'button'
+        this.cursor = { r: 0, c: 0 };
+        this.activeButtonIndex = 0;
+        this.tileCycleIndex = -1;
+
+        this.selectedSize = 4;
+        this.selectedTarget = 2048;
+        this.modeLabel = 'Classic 4×4';
+        this.verboseAnnouncements = true;
+
+        this.themeIndex = 0;
+        this.themes = ['slate', 'amber', 'contrast'];
+
+        this.inspectingBoard = false;
+        this.isShaking = false;
+        this.animateLatestMove = false;
+
+        this.touchStartX = 0;
+        this.touchStartY = 0;
+
+        this.bindDOM();
+        this.setupEvents();
+        this.showStarterScreen(false);
+      }
+
+      bindDOM() {
+        this.starterScreen = document.getElementById('starter-screen');
+        this.gameWorkspace = document.getElementById('game-workspace');
+        this.boardEl = document.getElementById('game-board');
+
+        this.hudModeInfo = document.getElementById('hud-mode-info');
+        this.scoreCounter = document.getElementById('score-counter');
+        this.bestCounter = document.getElementById('best-counter');
+        this.emptyCellsText = document.getElementById('empty-cells-text');
+        this.maxTileCounter = document.getElementById('max-tile-counter');
+        this.movesCounter = document.getElementById('moves-counter');
+
+        this.statusDot = document.getElementById('status-dot');
+        this.statusText = document.getElementById('status-text');
+        this.historyBody = document.getElementById('history-body');
+        this.logCounter = document.getElementById('log-counter');
+
+        this.milestoneModal = document.getElementById('milestone-modal');
+        this.gameoverModal = document.getElementById('gameover-modal');
+        this.matchResultBtn = document.getElementById('btn-match-result');
+        this.cmdInput = document.getElementById('cmd-input');
+
+        this.pillVoiceMode = document.getElementById('starter-pill-voicemode');
+        this.pillEarcons = document.getElementById('starter-pill-earcons');
+        this.pillVerbose = document.getElementById('starter-pill-verbose');
+      }
+
+      getSelectableButtons() {
+        if (this.milestoneModal.classList.contains('active')) {
+          return Array.from(this.milestoneModal.querySelectorAll('.selectable'));
+        }
+        if (this.gameoverModal.classList.contains('active')) {
+          return Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+        }
+        const activeContainer = this.currentScreen === 'starter' ? this.starterScreen : this.gameWorkspace;
+        const pageButtons = Array.from(activeContainer.querySelectorAll('.selectable'));
+        const headerButtons = Array.from(document.querySelectorAll('header .selectable'));
+
+        return [...headerButtons, ...pageButtons].filter(el => {
+          return el.offsetParent !== null && window.getComputedStyle(el).display !== 'none' && !el.closest('.modal-overlay');
+        });
+      }
+
+      unselectButtons() {
+        document.querySelectorAll('.selectable').forEach(btn => {
+          btn.classList.remove('selector-btn-active');
+          if (document.activeElement === btn) {
+            btn.blur();
+          }
+        });
+        if (document.activeElement && document.activeElement !== this.cmdInput) {
+          document.activeElement.blur();
+        }
+      }
+
+      setupEvents() {
+        // Header toolbar buttons
+        document.getElementById('btn-sound').addEventListener('click', () => this.toggleSound());
+        document.getElementById('btn-voice-mode').addEventListener('click', () => this.cycleVoiceMode());
+        document.getElementById('btn-theme').addEventListener('click', () => this.cycleTheme());
+        document.getElementById('btn-new-game').addEventListener('click', () => this.showStarterScreen(true));
+
+        // Starter screen mode cards
+        document.querySelectorAll('#starter-mode-grid .format-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            const size = parseInt(e.currentTarget.dataset.size, 10);
+            const target = parseInt(e.currentTarget.dataset.target, 10);
+            this.selectMode(size, target, e.currentTarget);
+          });
+        });
+
+        // Starter screen toggles
+        document.getElementById('starter-btn-voicemode').addEventListener('click', () => this.cycleVoiceMode());
+        document.getElementById('starter-btn-earcons').addEventListener('click', () => this.toggleSound());
+        document.getElementById('starter-btn-verbose').addEventListener('click', () => this.toggleVerbose());
+        document.getElementById('starter-btn-read-controls').addEventListener('click', () => this.speakShortcutHelp());
+        document.getElementById('btn-read-controls').addEventListener('click', () => this.speakShortcutHelp());
+        document.getElementById('btn-start-game').addEventListener('click', () => this.startMatchFromSetup());
+
+        // HUD cards click
+        document.getElementById('top-hud').addEventListener('click', () => this.speakScoreAndBoardSummary());
+        document.getElementById('bottom-hud').addEventListener('click', () => this.speakCapacitySummary());
+
+        // Right-panel action buttons
+        document.getElementById('btn-restart-same').addEventListener('click', () => this.startMatchFromSetup());
+        this.matchResultBtn.addEventListener('click', () => this.openGameOverModal());
+
+        // Milestone modal buttons
+        document.getElementById('modal-btn-continue').addEventListener('click', () => {
+          this.milestoneModal.classList.remove('active');
+          this.selectorMode = 'board';
+          this.unselectButtons();
+          soundEngine.play('btn-click');
+          speechEngine.speak("Continuing in Endless mode. Keep merging tiles!");
+          this.render();
+        });
+        document.getElementById('modal-btn-milestone-restart').addEventListener('click', () => {
+          this.milestoneModal.classList.remove('active');
+          this.unselectButtons();
+          this.startMatchFromSetup();
+        });
+
+        // Game Over modal buttons
+        document.getElementById('modal-btn-restart').addEventListener('click', () => {
+          this.gameoverModal.classList.remove('active');
+          this.unselectButtons();
+          this.startMatchFromSetup();
+        });
+        document.getElementById('modal-btn-inspect').addEventListener('click', () => {
+          this.inspectingBoard = true;
+          this.gameoverModal.classList.remove('active');
+          this.selectorMode = 'board';
+          this.activeButtonIndex = 0;
+          this.unselectButtons();
+          speechEngine.speak("Inspecting final board enabled. Navigate with I J K L or Arrow keys and press Space to inspect cells.");
+          this.render();
+        });
+
+        // Touch swipe support on board wrapper
+        const wrapper = document.querySelector('.board-wrapper');
+        wrapper.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            this.touchStartX = e.touches[0].clientX;
+            this.touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        wrapper.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length === 1 && this.currentScreen === 'game' && !this.inspectingBoard) {
+            const dx = e.changedTouches[0].clientX - this.touchStartX;
+            const dy = e.changedTouches[0].clientY - this.touchStartY;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 28) {
+              if (Math.abs(dx) > Math.abs(dy)) {
+                this.handleBoardSlide(dx > 0 ? 'right' : 'left');
+              } else {
+                this.handleBoardSlide(dy > 0 ? 'down' : 'up');
+              }
+            }
+          }
+        }, { passive: true });
+
+        // Direct Command Box
+        const stopProp = (e) => e.stopPropagation();
+        this.cmdInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.executeCommandInput(this.cmdInput.value.trim());
+          } else if (e.key === 'Escape' || e.key === 'x' || e.key === 'X') {
+            e.preventDefault();
+            this.cmdInput.value = '';
+            this.cmdInput.blur();
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            speechEngine.speak("Canceled command input.");
+            this.render();
+          }
+        });
+        this.cmdInput.addEventListener('keyup', stopProp);
+        this.cmdInput.addEventListener('keypress', stopProp);
+
+        // Global keyboard handler
+        window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+      }
+
+      /* --- STARTER & GAME LIFECYCLE --- */
+      showStarterScreen(playSound = true) {
+        this.currentScreen = 'starter';
+        this.selectorMode = 'button';
+        this.inspectingBoard = false;
+        this.milestoneModal.classList.remove('active');
+        this.gameoverModal.classList.remove('active');
+
+        this.starterScreen.style.display = 'flex';
+        this.gameWorkspace.style.display = 'none';
+
+        const buttons = this.getSelectableButtons();
+        const startBtn = document.getElementById('btn-start-game');
+        const idx = buttons.indexOf(startBtn);
+        this.activeButtonIndex = idx >= 0 ? idx : 0;
+
+        if (playSound) soundEngine.play('btn-click');
+        speechEngine.speak("Board setup screen. Select a grid mode and press Start Game.");
+        this.render();
+      }
+
+      selectMode(size, target, cardEl) {
+        document.querySelectorAll('#starter-mode-grid .format-card').forEach(c => c.classList.remove('active-format'));
+        if (cardEl) cardEl.classList.add('active-format');
+
+        this.selectedSize = size;
+        this.selectedTarget = target;
+        if (target === 0) this.modeLabel = `Endless ${size}×${size}`;
+        else if (size === 3) this.modeLabel = `Mini 3×3`;
+        else if (size === 5) this.modeLabel = `Big 5×5`;
+        else this.modeLabel = `Classic 4×4`;
+
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Selected ${this.modeLabel}${target > 0 ? `, target ${target}` : ', endless high score mode'}.`);
+      }
+
+      startMatchFromSetup() {
+        this.currentScreen = 'game';
+        this.starterScreen.style.display = 'none';
+        this.gameWorkspace.style.display = 'grid';
+        this.milestoneModal.classList.remove('active');
+        this.gameoverModal.classList.remove('active');
+
+        this.engine.reset(this.selectedSize, this.selectedTarget);
+        this.cursor = { r: 0, c: 0 };
+        this.tileCycleIndex = -1;
+        this.inspectingBoard = false;
+        this.selectorMode = 'board';
+        this.animateLatestMove = true;
+        this.unselectButtons();
+
+        soundEngine.play('btn-click');
+        const tiles = this.getActiveTilesList();
+        const tileDesc = tiles.map(t => `${t.val} on ${this.engine.spokenCoord(t.r, t.c)}`).join(' and ');
+        speechEngine.speak(`Game started. ${this.modeLabel}. Starting tiles: ${tileDesc}. Use Arrow keys to slide tiles, or I J K L to inspect cells.`);
+        this.render();
+      }
+
+      /* --- TOGGLES --- */
+      toggleSound() {
+        soundEngine.muted = !soundEngine.muted;
+        document.getElementById('icon-sound-on').style.display = soundEngine.muted ? 'none' : 'block';
+        document.getElementById('icon-sound-off').style.display = soundEngine.muted ? 'block' : 'none';
+        this.pillEarcons.textContent = soundEngine.muted ? 'OFF' : 'ON';
+        this.pillEarcons.className = `toggle-pill ${soundEngine.muted ? '' : 'pill-on'}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(soundEngine.muted ? "Audio Earcons and Chimes: Off" : "Audio Earcons and Chimes: On");
+      }
+
+      cycleVoiceMode() {
+        const modes = ['builtin', 'aria', 'muted'];
+        const nextMode = modes[(modes.indexOf(speechEngine.mode) + 1) % modes.length];
+        speechEngine.mode = nextMode;
+
+        document.getElementById('icon-voice-on').style.display = nextMode === 'builtin' ? 'block' : 'none';
+        document.getElementById('icon-voice-aria').style.display = nextMode === 'aria' ? 'block' : 'none';
+        document.getElementById('icon-voice-off').style.display = nextMode === 'muted' ? 'block' : 'none';
+
+        const labelText = nextMode === 'builtin' ? 'Built-in Voice' : (nextMode === 'aria' ? 'Screen Reader ARIA Only' : 'Muted');
+        this.pillVoiceMode.textContent = labelText;
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Voice Output Mode: ${labelText}`);
+      }
+
+      toggleVerbose() {
+        this.verboseAnnouncements = !this.verboseAnnouncements;
+        this.pillVerbose.textContent = this.verboseAnnouncements ? 'Detailed' : 'Concise';
+        this.pillVerbose.className = `toggle-pill ${this.verboseAnnouncements ? 'pill-on' : ''}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Slide Speech Announcements: ${this.verboseAnnouncements ? 'Detailed' : 'Concise'}`);
+      }
+
+      cycleTheme() {
+        this.themeIndex = (this.themeIndex + 1) % this.themes.length;
+        const themeName = this.themes[this.themeIndex];
+        document.body.className = `theme-${themeName}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Board Aesthetics Changed to ${themeName}`);
+      }
+
+      /* --- TILE SLIDING ACTIONS --- */
+      handleBoardSlide(dir) {
+        if (this.currentScreen !== 'game') return;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        if (this.inspectingBoard || this.engine.isGameOver) {
+          this.navigateReticle(dir);
+          return;
+        }
+
+        const res = this.engine.slide(dir);
+        const dirWord = dir.charAt(0).toUpperCase() + dir.slice(1);
+
+        if (res.status === 'blocked') {
+          this.triggerSelectorShake();
+          soundEngine.play('invalid');
+          speechEngine.speak(`Cannot slide ${dirWord}: no tiles can move or merge that way.`);
+          return;
+        }
+
+        if (res.status === 'moved') {
+          this.animateLatestMove = true;
+
+          if (res.mergedCells.length > 0) {
+            const topMerge = Math.max(...res.mergedCells.map(m => m.value));
+            soundEngine.play('merge', topMerge);
+          } else {
+            soundEngine.play('slide');
+          }
+
+          let speechParts = [`Slid ${dirWord}`];
+          if (res.mergedCells.length > 0) {
+            const mergeText = res.mergedCells.map(m => `${m.value} on ${this.engine.spokenCoord(m.r, m.c)}`).join(', ');
+            speechParts.push(`merged ${mergeText}`);
+            if (this.verboseAnnouncements) {
+              speechParts.push(`plus ${res.points} points`);
+            }
+          } else {
+            speechParts.push('shifted tiles');
+          }
+
+          if (res.spawned) {
+            speechParts.push(`spawned ${res.spawned.val} on ${this.engine.spokenCoord(res.spawned.r, res.spawned.c)}`);
+          }
+
+          if (this.verboseAnnouncements) {
+            const emptyLeft = this.engine.getEmptyCells().length;
+            speechParts.push(`${emptyLeft} open space${emptyLeft === 1 ? '' : 's'} left`);
+          }
+
+          speechEngine.speak(speechParts.join('. ') + '.');
+          this.render();
+
+          if (res.reachedMilestone) {
+            setTimeout(() => this.openMilestoneModal(), 320);
+          } else if (res.isGameOver) {
+            setTimeout(() => this.openGameOverModal(), 350);
+          }
+        }
+      }
+
+      openMilestoneModal() {
+        document.getElementById('milestone-title').textContent = `${this.engine.targetTile} Reached!`;
+        document.getElementById('milestone-reason').textContent = `Congratulations! You created the ${this.engine.targetTile} tile with a score of ${this.engine.score}. Continue playing for a higher score or start a new board.`;
+        this.unselectButtons();
+        this.milestoneModal.classList.add('active');
+        this.selectorMode = 'button';
+        this.activeButtonIndex = 0;
+        soundEngine.play('victory');
+        speechEngine.speak(`Milestone reached! You forged the ${this.engine.targetTile} tile. Press Space to Keep Playing, or Tab to select New Board.`);
+        const modalBtns = Array.from(this.milestoneModal.querySelectorAll('.selectable'));
+        this.renderModalButtons(modalBtns);
+      }
+
+      openGameOverModal() {
+        document.getElementById('gameover-title').textContent = 'No Moves Left';
+        document.getElementById('gameover-reason').textContent = `Final Score: ${this.engine.score} | Peak Tile: ${this.engine.getHighestTile()} | Total Moves: ${this.engine.moveCount}.`;
+        this.unselectButtons();
+        this.gameoverModal.classList.add('active');
+        this.selectorMode = 'button';
+        this.activeButtonIndex = 0;
+        soundEngine.play('gameover');
+        speechEngine.speak(`Game over! No valid merges remain. Final score ${this.engine.score}, highest tile ${this.engine.getHighestTile()}. Press Space to Play Again or Tab to Inspect Board.`);
+        const modalBtns = Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+        this.renderModalButtons(modalBtns);
+      }
+
+      /* ==========================================================================
+         4. TACTICAL AUDIO SCANNERS & DIRECT COMMAND PARSER
+         ========================================================================== */
+      getActiveTilesList() {
+        const list = [];
+        for (let r = 0; r < this.engine.size; r++) {
+          for (let c = 0; c < this.engine.size; c++) {
+            const val = this.engine.grid[r][c];
+            if (val > 0) list.push({ r, c, val });
+          }
+        }
+        return list.sort((a, b) => b.val - a.val);
+      }
+
+      previewAllSlides() {
+        const dirs = [
+          { key: 'up', label: 'Up' },
+          { key: 'down', label: 'Down' },
+          { key: 'left', label: 'Left' },
+          { key: 'right', label: 'Right' }
+        ];
+        const summary = dirs.map(d => {
+          const sim = this.engine.simulateSlide(d.key);
+          if (!sim.changed) return `${d.label}: blocked`;
+          if (sim.mergedCells.length === 0) return `${d.label}: shifts only`;
+          const mergeVals = sim.mergedCells.map(m => m.value).join(' and ');
+          return `${d.label}: merges ${mergeVals} (+${sim.points})`;
+        });
+        speechEngine.speak(`Slide preview: ${summary.join('; ')}.`);
+      }
+
+      analyzeCellNeighbors() {
+        const { r, c } = this.cursor;
+        const val = this.engine.grid[r][c];
+        const coord = this.engine.spokenCoord(r, c);
+        const dirs = [
+          { dr: -1, dc: 0, name: 'Up' },
+          { dr: 1, dc: 0, name: 'Down' },
+          { dr: 0, dc: -1, name: 'Left' },
+          { dr: 0, dc: 1, name: 'Right' }
+        ];
+
+        const neighbors = [];
+        const matches = [];
+
+        dirs.forEach(d => {
+          const nr = r + d.dr;
+          const nc = c + d.dc;
+          if (nr >= 0 && nr < this.engine.size && nc >= 0 && nc < this.engine.size) {
+            const nVal = this.engine.grid[nr][nc];
+            const nCoord = this.engine.spokenCoord(nr, nc);
+            neighbors.push(`${d.name} ${nCoord} is ${nVal === 0 ? 'empty' : nVal}`);
+            if (val > 0 && nVal === val) {
+              matches.push(`${d.name} (${nCoord})`);
+            }
+          }
+        });
+
+        let text = `${coord} has ${val === 0 ? 'empty cell' : `tile ${val}`}. `;
+        if (matches.length > 0) {
+          text += `Ready to merge with matching ${val} at ${matches.join(' and ')}. `;
+        }
+        text += `Neighbors: ${neighbors.join(', ')}.`;
+        speechEngine.speak(text);
+      }
+
+      scanRow() {
+        const r = this.cursor.r;
+        const rowNum = r + 1;
+        const cells = [];
+        for (let c = 0; c < this.engine.size; c++) {
+          const val = this.engine.grid[r][c];
+          cells.push(`${FILES[c]} ${rowNum} ${val === 0 ? 'empty' : val}`);
+        }
+        speechEngine.speak(`Row ${rowNum}: ${cells.join(', ')}.`);
+      }
+
+      scanFile() {
+        const c = this.cursor.c;
+        const fileChar = FILES[c];
+        const cells = [];
+        for (let r = 0; r < this.engine.size; r++) {
+          const val = this.engine.grid[r][c];
+          cells.push(`${fileChar} ${r + 1} ${val === 0 ? 'empty' : val}`);
+        }
+        speechEngine.speak(`Column ${fileChar}: ${cells.join(', ')}.`);
+      }
+
+      scanDiagonals() {
+        const { r, c } = this.cursor;
+        const sqName = this.engine.spokenCoord(r, c);
+        const items = [];
+
+        for (let row = 0; row < this.engine.size; row++) {
+          for (let col = 0; col < this.engine.size; col++) {
+            if (row === r && col === c) continue;
+            if (Math.abs(row - r) === Math.abs(col - c)) {
+              const val = this.engine.grid[row][col];
+              if (val > 0) {
+                items.push(`${val} on ${this.engine.spokenCoord(row, col)}`);
+              }
+            }
+          }
+        }
+
+        if (items.length === 0) {
+          speechEngine.speak(`Diagonals through ${sqName} have no numbered tiles.`);
+        } else {
+          speechEngine.speak(`Diagonals through ${sqName}: ${items.join(', ')}.`);
+        }
+      }
+
+      speakActiveTilesRoster() {
+        const tiles = this.getActiveTilesList();
+        const emptyCount = this.engine.getEmptyCells().length;
+        if (tiles.length === 0) {
+          speechEngine.speak("Board has no tiles.");
+          return;
+        }
+        const desc = tiles.map(t => `${t.val} on ${this.engine.spokenCoord(t.r, t.c)}`).join(', ');
+        speechEngine.speak(`${tiles.length} active tiles, highest to lowest: ${desc}. ${emptyCount} open spaces remaining.`);
+      }
+
+      speakScoreAndBoardSummary() {
+        const last = this.engine.moveLog[this.engine.moveLog.length - 1];
+        const lastStr = last ? `Last move: ${last.dir}, ${last.detail}.` : 'No slides played yet.';
+        speechEngine.speak(`Score ${this.engine.score}, best ${this.engine.bestScore}, peak tile ${this.engine.getHighestTile()}. ${this.engine.getEmptyCells().length} open spaces. ${lastStr}`);
+      }
+
+      speakCapacitySummary() {
+        const empty = this.engine.getEmptyCells().length;
+        speechEngine.speak(`${empty} open space${empty === 1 ? '' : 's'} remaining out of ${this.engine.size * this.engine.size}. Peak tile ${this.engine.getHighestTile()}, ${this.engine.moveCount} moves played.`);
+      }
+
+      cycleTabActiveTiles(forward = true) {
+        if (this.currentScreen !== 'game') return;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        const tiles = this.getActiveTilesList();
+        if (tiles.length === 0) return;
+
+        if (forward) {
+          this.tileCycleIndex = (this.tileCycleIndex + 1) % tiles.length;
+        } else {
+          this.tileCycleIndex = (this.tileCycleIndex - 1 + tiles.length) % tiles.length;
+        }
+
+        const target = tiles[this.tileCycleIndex];
+        this.cursor = { r: target.r, c: target.c };
+        this.announceCell(target.r, target.c);
+        this.render();
+      }
+
+      executeCommandInput(raw) {
+        if (!raw) return;
+        const upper = raw.trim().toUpperCase();
+
+        // Directional slide commands
+        if (['U', 'UP'].includes(upper)) {
+          this.cmdInput.value = '';
+          this.cmdInput.blur();
+          this.handleBoardSlide('up');
+          return;
+        }
+        if (['D', 'DOWN'].includes(upper)) {
+          this.cmdInput.value = '';
+          this.cmdInput.blur();
+          this.handleBoardSlide('down');
+          return;
+        }
+        if (['L', 'LEFT'].includes(upper)) {
+          this.cmdInput.value = '';
+          this.cmdInput.blur();
+          this.handleBoardSlide('left');
+          return;
+        }
+        if (['R', 'RIGHT'].includes(upper)) {
+          this.cmdInput.value = '';
+          this.cmdInput.blur();
+          this.handleBoardSlide('right');
+          return;
+        }
+
+        // Coordinate jump (e.g. "B3" or "J B3")
+        const parts = upper.split(/\s+/);
+        const coordToken = parts.length >= 2 && ['J', 'JUMP', 'G', 'GO'].includes(parts[0]) ? parts[1] : parts[0];
+        const match = /^([A-F])(\d)$/.exec(coordToken);
+        if (match) {
+          const colIdx = FILES.indexOf(match[1]);
+          const rowIdx = parseInt(match[2], 10) - 1;
+          if (colIdx >= 0 && colIdx < this.engine.size && rowIdx >= 0 && rowIdx < this.engine.size) {
+            this.cmdInput.value = '';
+            this.cmdInput.blur();
+            this.cursor = { r: rowIdx, c: colIdx };
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            this.announceCell(rowIdx, colIdx);
+            this.render();
+            return;
+          }
+        }
+
+        soundEngine.play('invalid');
+        speechEngine.speak(`Unknown command "${raw}". Type U, D, L, or R to slide, or a coordinate like B 2 or J B 2 to jump.`);
+        this.cmdInput.focus();
+        this.cmdInput.select();
+      }
+
+      speakShortcutHelp() {
+        const text = "Keyboard Shortcuts: Press Arrow keys to slide and merge tiles Up, Left, Down, or Right. Use I J K L to move the inspection reticle across cells. Press Space or Enter to inspect the focused cell and its merge neighbors. Tab cycles active tiles from highest to lowest. X or Escape returns focus to the board. Press G to open the Direct Command Box. Command input format: type U, D, L, or R, or full words Up, Down, Left, or Right, to slide the board; or type a cell coordinate like B 2, or J followed by a space and B 2, to jump the inspection reticle directly to that cell, then press Enter. For tactical scanners: E previews valid slides and merges in all four directions. A inspects orthogonal neighbors. R scans Row, F scans Column, D scans Diagonals. W reads all active tiles, S gives Status, and T announces Score and open spaces. C slows speech, B speeds speech, V toggles Voice mode, and H reads this guide.";
+        speechEngine.speak(text);
+      }
+
+      /* ==========================================================================
+         5. 2D SPATIAL NAVIGATION & CLUSTERED KEYBOARD SELECTOR ENGINE
+         ========================================================================== */
+      handleKeyDown(e) {
+        if (document.activeElement === this.cmdInput) return;
+
+        const k = e.key.toLowerCase();
+
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'spacebar', 'enter', 'tab'].includes(k) ||
+            (['i', 'j', 'k', 'l', 'x', 'g', 'w', 'e', 'r', 'f', 'd', 'a', 's', 't', 'c', 'v', 'b', 'h'].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+          e.preventDefault();
+        }
+
+        if (this.milestoneModal.classList.contains('active')) {
+          this.handleModalKeyDown(e, this.milestoneModal);
+          return;
+        }
+        if (this.gameoverModal.classList.contains('active')) {
+          this.handleModalKeyDown(e, this.gameoverModal);
+          return;
+        }
+
+        // Global accessibility & voice hotkeys
+        if (k === 'v') { this.cycleVoiceMode(); return; }
+        if (k === 'c') { speechEngine.adjustRate(-0.2); return; }
+        if (k === 'b') { speechEngine.adjustRate(0.2); return; }
+        if (k === 'h' || e.key === '?') { this.speakShortcutHelp(); return; }
+
+        if (this.currentScreen === 'game') {
+          if (k === 'e') { this.previewAllSlides(); return; }
+          if (k === 'a') { this.analyzeCellNeighbors(); return; }
+          if (k === 'r') { this.scanRow(); return; }
+          if (k === 'f') { this.scanFile(); return; }
+          if (k === 'd') { this.scanDiagonals(); return; }
+          if (k === 'w') { this.speakActiveTilesRoster(); return; }
+          if (k === 's') { this.speakScoreAndBoardSummary(); return; }
+          if (k === 't') { this.speakCapacitySummary(); return; }
+          if (k === 'g') {
+            this.cmdInput.focus();
+            speechEngine.speak("Command box active. Type U, D, L, or R to slide, or a coordinate like B 2 or J B 2 to jump.");
+            return;
+          }
+          if (e.key === 'Tab') {
+            this.cycleTabActiveTiles(!e.shiftKey);
+            return;
+          }
+        }
+
+        if (e.key === 'Escape' || k === 'x') {
+          if (this.selectorMode === 'button' && this.currentScreen === 'game') {
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            this.announceCell(this.cursor.r, this.cursor.c);
+            this.render();
+          }
+          return;
+        }
+
+        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+          if (this.selectorMode === 'button' || this.currentScreen === 'starter') {
+            const buttons = this.getSelectableButtons();
+            const btn = buttons[this.activeButtonIndex];
+            if (btn) {
+              soundEngine.play('btn-click');
+              btn.click();
+            }
+          } else {
+            this.analyzeCellNeighbors();
+          }
+          return;
+        }
+
+        // 1. Arrow keys on the board in active game -> Slide tiles (or navigate UI buttons in button mode / starter screen)
+        const arrowMap = {
+          'ArrowUp': 'up',
+          'ArrowDown': 'down',
+          'ArrowLeft': 'left',
+          'ArrowRight': 'right'
+        };
+        if (arrowMap[e.key]) {
+          if (this.currentScreen === 'game' && this.selectorMode === 'board' && !this.inspectingBoard) {
+            this.handleBoardSlide(arrowMap[e.key]);
+          } else if (this.currentScreen === 'game' && this.selectorMode === 'board' && this.inspectingBoard) {
+            this.navigateFromBoard(e.key);
+          } else {
+            this.navigateFromButton(e.key);
+          }
+          return;
+        }
+
+        // 2. I/J/K/L -> Move Spatial Reticle (board) or Navigate UI Buttons (button mode)
+        let dirKey = null;
+        if (k === 'i') dirKey = 'ArrowUp';
+        else if (k === 'k') dirKey = 'ArrowDown';
+        else if (k === 'j') dirKey = 'ArrowLeft';
+        else if (k === 'l') dirKey = 'ArrowRight';
+
+        if (dirKey) {
+          if (this.selectorMode === 'board' && this.currentScreen === 'game') {
+            this.navigateFromBoard(dirKey);
+          } else {
+            this.navigateFromButton(dirKey);
+          }
+        }
+      }
+
+      navigateReticle(dirWord) {
+        const map = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+        this.navigateFromBoard(map[dirWord]);
+      }
+
+      navigateFromBoard(key) {
+        let dr = 0, dc = 0;
+        if (key === 'ArrowUp') dr = -1;
+        else if (key === 'ArrowDown') dr = 1;
+        else if (key === 'ArrowLeft') dc = -1;
+        else if (key === 'ArrowRight') dc = 1;
+
+        const nr = this.cursor.r + dr;
+        const nc = this.cursor.c + dc;
+
+        if (nr >= 0 && nr < this.engine.size && nc >= 0 && nc < this.engine.size) {
+          this.cursor = { r: nr, c: nc };
+          this.unselectButtons();
+          this.announceCell(nr, nc);
+          this.render();
+        } else {
+          this.transitionFromBoardToButtons(key);
+        }
+      }
+
+      transitionFromBoardToButtons(dirKey) {
+        const buttons = this.getSelectableButtons();
+        const activeSqEl = this.boardEl.querySelector('.cursor-sq') || this.boardEl;
+        const fromRect = activeSqEl.getBoundingClientRect();
+
+        const bestBtn = this.findBestSpatialNeighbor(fromRect, dirKey, buttons);
+        if (bestBtn) {
+          this.selectorMode = 'button';
+          this.activeButtonIndex = buttons.indexOf(bestBtn);
+          soundEngine.play('tick-light');
+          this.announceButton(bestBtn);
+          this.render();
+        } else {
+          soundEngine.play('edge-bump');
+          speechEngine.speak(`Board edge at ${this.engine.spokenCoord(this.cursor.r, this.cursor.c)}`);
+        }
+      }
+
+      navigateFromButton(dirKey) {
+        const buttons = this.getSelectableButtons();
+        if (buttons.length === 0) return;
+
+        const currentBtn = buttons[this.activeButtonIndex] || buttons[0];
+        const fromRect = currentBtn.getBoundingClientRect();
+        const boardRect = this.boardEl.getBoundingClientRect();
+
+        const neighborBtn = this.findBestSpatialNeighbor(fromRect, dirKey, buttons.filter(b => b !== currentBtn));
+
+        if (this.currentScreen === 'game') {
+          const movesTowardsBoard = this.isDirectionTowardsRect(fromRect, boardRect, dirKey);
+          if (movesTowardsBoard && (!neighborBtn || this.getRectDistance(fromRect, boardRect) < this.getRectDistance(fromRect, neighborBtn.getBoundingClientRect()))) {
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            this.announceCell(this.cursor.r, this.cursor.c);
+            this.render();
+            return;
+          }
+        }
+
+        if (neighborBtn) {
+          this.activeButtonIndex = buttons.indexOf(neighborBtn);
+          soundEngine.play('btn-click');
+          this.announceButton(neighborBtn);
+          this.render();
+        }
+      }
+
+      findBestSpatialNeighbor(fromRect, dirKey, candidates) {
+        let bestCandidate = null;
+        let minScore = Infinity;
+
+        const fromCenter = {
+          x: fromRect.left + fromRect.width / 2,
+          y: fromRect.top + fromRect.height / 2
+        };
+
+        candidates.forEach(cand => {
+          const rect = cand.getBoundingClientRect();
+          const candCenter = {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2
+          };
+
+          const dx = candCenter.x - fromCenter.x;
+          const dy = candCenter.y - fromCenter.y;
+
+          let isCorrectDirection = false;
+          let primaryDist = 0;
+          let secondaryDist = 0;
+
+          if (dirKey === 'ArrowRight' && dx > 5) {
+            isCorrectDirection = true; primaryDist = dx; secondaryDist = Math.abs(dy);
+          } else if (dirKey === 'ArrowLeft' && dx < -5) {
+            isCorrectDirection = true; primaryDist = -dx; secondaryDist = Math.abs(dy);
+          } else if (dirKey === 'ArrowDown' && dy > 5) {
+            isCorrectDirection = true; primaryDist = dy; secondaryDist = Math.abs(dx);
+          } else if (dirKey === 'ArrowUp' && dy < -5) {
+            isCorrectDirection = true; primaryDist = -dy; secondaryDist = Math.abs(dx);
+          }
+
+          if (isCorrectDirection) {
+            const score = primaryDist + secondaryDist * 2.2;
+            if (score < minScore) {
+              minScore = score;
+              bestCandidate = cand;
+            }
+          }
+        });
+
+        return bestCandidate;
+      }
+
+      isDirectionTowardsRect(fromRect, targetRect, dirKey) {
+        const fromCenter = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 };
+        const targetCenter = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
+
+        if (dirKey === 'ArrowLeft' && targetCenter.x < fromCenter.x) return true;
+        if (dirKey === 'ArrowRight' && targetCenter.x > fromCenter.x) return true;
+        if (dirKey === 'ArrowUp' && targetCenter.y < fromCenter.y) return true;
+        if (dirKey === 'ArrowDown' && targetCenter.y > fromCenter.y) return true;
+        return false;
+      }
+
+      getRectDistance(rectA, rectB) {
+        const centerA = { x: rectA.left + rectA.width / 2, y: rectA.top + rectA.height / 2 };
+        const centerB = { x: rectB.left + rectB.width / 2, y: rectB.top + rectB.height / 2 };
+        return Math.hypot(centerB.x - centerA.x, centerB.y - centerA.y);
+      }
+
+      handleModalKeyDown(e, modalEl) {
+        const modalBtns = Array.from(modalEl.querySelectorAll('.selectable'));
+        if (modalBtns.length === 0) return;
+        const k = e.key.toLowerCase();
+
+        if (['arrowleft', 'arrowup', 'arrowright', 'arrowdown', 'i', 'j', 'k', 'l', 'tab'].includes(k)) {
+          const step = e.shiftKey ? modalBtns.length - 1 : 1;
+          this.activeButtonIndex = (this.activeButtonIndex + step) % modalBtns.length;
+          soundEngine.play('tick-light');
+          this.announceButton(modalBtns[this.activeButtonIndex]);
+          this.renderModalButtons(modalBtns);
+        } else if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+          const btn = modalBtns[this.activeButtonIndex] || modalBtns[0];
+          soundEngine.play('btn-click');
+          btn.click();
+        }
+      }
+
+      announceCell(r, c) {
+        const val = this.engine.grid[r][c];
+        const sqName = this.engine.spokenCoord(r, c);
+        const isDark = (r + c) % 2 === 1;
+
+        if (val > 0) {
+          soundEngine.play('tile-tone', val);
+          const hasMatch = this.hasAdjacentMatch(r, c, val);
+          const isNew = this.engine.lastSpawnCoord && this.engine.lastSpawnCoord.r === r && this.engine.lastSpawnCoord.c === c;
+          let text = `${sqName}, tile ${val}`;
+          if (isNew) text += `, newly spawned`;
+          if (hasMatch) text += `, mergeable neighbor`;
+          speechEngine.speak(text);
+        } else {
+          soundEngine.play(isDark ? 'tick-dark' : 'tick-light');
+          speechEngine.speak(`${sqName}, empty`);
+        }
+      }
+
+      hasAdjacentMatch(r, c, val) {
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        return dirs.some(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          return nr >= 0 && nr < this.engine.size && nc >= 0 && nc < this.engine.size && this.engine.grid[nr][nc] === val;
+        });
+      }
+
+      announceButton(btnEl) {
+        let label = btnEl.dataset.label || btnEl.innerText || btnEl.getAttribute('aria-label') || "Button";
+        if (btnEl.id === 'btn-sound' || btnEl.id === 'starter-btn-earcons') {
+          label += `: ${soundEngine.muted ? "Off" : "On"}`;
+        } else if (btnEl.id === 'btn-voice-mode' || btnEl.id === 'starter-btn-voicemode') {
+          label += `: ${speechEngine.mode === 'builtin' ? "Built-in Voice" : (speechEngine.mode === 'aria' ? "Screen Reader ARIA Only" : "Muted")}`;
+        } else if (btnEl.id === 'starter-btn-verbose') {
+          label += `: ${this.verboseAnnouncements ? "Detailed" : "Concise"}`;
+        }
+        speechEngine.speak(label);
+      }
+
+      triggerSelectorShake() {
+        this.isShaking = true;
+        const activeSquare = this.boardEl.querySelector('.cursor-sq');
+        if (activeSquare) {
+          activeSquare.classList.remove('cursor-shake');
+          void activeSquare.offsetWidth;
+          activeSquare.classList.add('cursor-shake');
+        }
+        setTimeout(() => { this.isShaking = false; }, 250);
+      }
+
+      /* ==========================================================================
+         6. DOM RENDERING
+         ========================================================================== */
+      render() {
+        if (this.currentScreen === 'game') {
+          this.renderHUD();
+          this.renderBoard();
+          this.renderLog();
+        }
+        this.renderButtons();
+      }
+
+      renderHUD() {
+        this.hudModeInfo.textContent = this.modeLabel;
+        this.scoreCounter.textContent = this.engine.score;
+        this.bestCounter.textContent = this.engine.bestScore;
+
+        const emptyCount = this.engine.getEmptyCells().length;
+        this.emptyCellsText.textContent = `${emptyCount} open space${emptyCount === 1 ? '' : 's'}`;
+        this.maxTileCounter.textContent = this.engine.getHighestTile();
+        this.movesCounter.textContent = this.engine.moveCount;
+
+        if (this.inspectingBoard) {
+          this.statusText.textContent = 'Inspecting Final Board';
+          this.statusDot.className = 'status-dot dot-win';
+        } else if (this.engine.isGameOver) {
+          this.statusText.textContent = 'No Moves Left';
+          this.statusDot.className = 'status-dot dot-danger';
+        } else if (this.engine.targetCelebrated) {
+          this.statusText.textContent = `${this.engine.targetTile} Reached! (Endless)`;
+          this.statusDot.className = 'status-dot dot-win';
+        } else {
+          this.statusText.textContent = `Target: ${this.engine.targetTile}`;
+          this.statusDot.className = 'status-dot';
+        }
+
+        this.matchResultBtn.style.display = this.engine.isGameOver ? 'inline-flex' : 'none';
+      }
+
+      renderBoard() {
+        const size = this.engine.size;
+        this.boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+        this.boardEl.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+        this.boardEl.innerHTML = '';
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const val = this.engine.grid[r][c];
+            const isDark = (r + c) % 2 === 1;
+            const coord = this.engine.coordName(r, c);
+            const spoken = this.engine.spokenCoord(r, c);
+
+            const cellEl = document.createElement('div');
+            cellEl.setAttribute('role', 'gridcell');
+            cellEl.setAttribute('tabindex', '-1');
+
+            if (val === 0) {
+              cellEl.className = `grid-cell cell-empty ${isDark ? 'cell-dark' : 'cell-light'}`;
+              cellEl.setAttribute('aria-label', `${spoken}, empty`);
+            } else {
+              const valClass = val <= 2048 ? `val-${val}` : 'val-super';
+              cellEl.className = `grid-cell ${valClass}`;
+
+              const isNew = this.engine.lastSpawnCoord && this.engine.lastSpawnCoord.r === r && this.engine.lastSpawnCoord.c === c;
+              const isMerged = this.engine.mergedCoords.some(m => m.r === r && m.c === c);
+              if (this.animateLatestMove && isNew) cellEl.classList.add('tile-new');
+              if (this.animateLatestMove && isMerged) cellEl.classList.add('tile-merged');
+
+              const digits = String(val).length;
+              let fontSize = size === 3 ? '2.4rem' : (size === 5 ? '1.5rem' : '2.05rem');
+              if (digits === 3) fontSize = size === 5 ? '1.25rem' : '1.7rem';
+              if (digits >= 4) fontSize = size === 5 ? '1.05rem' : '1.45rem';
+
+              const valSpan = document.createElement('span');
+              valSpan.className = 'tile-value';
+              valSpan.style.fontSize = fontSize;
+              valSpan.textContent = val;
+              cellEl.appendChild(valSpan);
+
+              if (isNew) {
+                const newTag = document.createElement('span');
+                newTag.className = 'spawn-badge';
+                newTag.textContent = 'NEW';
+                cellEl.appendChild(newTag);
+              }
+
+              cellEl.setAttribute('aria-label', `${spoken}, tile ${val}${isNew ? ', newly spawned' : ''}`);
+            }
+
+            const coordTag = document.createElement('span');
+            coordTag.className = 'coord-tag';
+            coordTag.textContent = coord;
+            cellEl.appendChild(coordTag);
+
+            if (this.selectorMode === 'board' && this.cursor.r === r && this.cursor.c === c) {
+              cellEl.classList.add('cursor-sq');
+              if (this.isShaking) cellEl.classList.add('cursor-shake');
+              cellEl.setAttribute('tabindex', '0');
+              cellEl.focus({ preventScroll: true });
+            }
+
+            cellEl.addEventListener('click', () => {
+              this.selectorMode = 'board';
+              this.unselectButtons();
+              this.cursor = { r, c };
+              this.analyzeCellNeighbors();
+              this.render();
+            });
+
+            this.boardEl.appendChild(cellEl);
+          }
+        }
+
+        // Consume one-shot spawn/merge animation flag so reticle movement won't replay animations
+        this.animateLatestMove = false;
+      }
+
+      renderLog() {
+        this.historyBody.innerHTML = '';
+        const log = this.engine.moveLog;
+        this.logCounter.textContent = `${this.engine.moveCount} slide${this.engine.moveCount === 1 ? '' : 's'}`;
+
+        log.forEach((entry, idx) => {
+          const tr = document.createElement('tr');
+          const detailClass = entry.hasMerge ? 'log-merge' : 'log-shift';
+          tr.innerHTML = `
+            <td style="color:#64748b; font-weight:700;">${idx + 1}.</td>
+            <td class="log-dir">${entry.dir}</td>
+            <td class="${detailClass}">${entry.detail}</td>
+          `;
+          this.historyBody.appendChild(tr);
+        });
+
+        const scrollContainer = document.getElementById('history-scroll');
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+
+      renderButtons() {
+        if (this.milestoneModal.classList.contains('active')) {
+          this.renderModalButtons(Array.from(this.milestoneModal.querySelectorAll('.selectable')));
+          return;
+        }
+        if (this.gameoverModal.classList.contains('active')) {
+          this.renderModalButtons(Array.from(this.gameoverModal.querySelectorAll('.selectable')));
+          return;
+        }
+        const buttons = this.getSelectableButtons();
+        buttons.forEach((btn, idx) => {
+          if (this.selectorMode === 'button' && idx === this.activeButtonIndex) {
+            btn.classList.add('selector-btn-active');
+            btn.focus({ preventScroll: true });
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            btn.classList.remove('selector-btn-active');
+            if (document.activeElement === btn) {
+              btn.blur();
+            }
+          }
+        });
+      }
+
+      renderModalButtons(modalBtns) {
+        modalBtns.forEach((btn, idx) => {
+          if (idx === this.activeButtonIndex) {
+            btn.classList.add('selector-btn-active');
+            btn.focus({ preventScroll: true });
+          } else {
+            btn.classList.remove('selector-btn-active');
+            if (document.activeElement === btn) {
+              btn.blur();
+            }
+          }
+        });
+      }
+    }
+
+    window.addEventListener('load', () => {
+      new Game2048UI();
+    });
+  </script>
+</body>
+</html>

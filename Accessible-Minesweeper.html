@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessible Minesweeper</title>
+  <style>
+    /* CSS RESETS & ACCESSIBLE DARK THEME STYLING */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    /* VISUALLY HIDDEN ARIA LIVE ANNOUNCER */
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    /* HEADER STYLING */
+    header {
+      background-color: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0.75rem 1.25rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+    .header-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: #d97706;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+    }
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(217, 119, 6, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    /* TOOLBAR & BUTTON STYLING */
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.825rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      background-color: #334155;
+      color: #f8fafc;
+      position: relative;
+      outline: none;
+    }
+    .btn:hover, .btn:focus {
+      background-color: #475569;
+    }
+    .btn-amber {
+      background-color: #d97706;
+      color: #ffffff;
+      font-weight: 700;
+      border-color: #f59e0b;
+    }
+    .btn-amber:hover, .btn-amber:focus {
+      background-color: #f59e0b;
+      color: #0f172a;
+    }
+    .btn-danger {
+      background-color: rgba(153, 27, 27, 0.5);
+      color: #fca5a5;
+      border-color: rgba(220, 38, 38, 0.4);
+    }
+    .btn-danger:hover, .btn-danger:focus {
+      background-color: rgba(185, 28, 28, 0.7);
+    }
+    .btn-icon {
+      padding: 0.5rem;
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+    }
+
+    /* LIVE SPEECH SUBTITLE BAR */
+    .subtitle-bar {
+      max-width: 1280px;
+      width: calc(100% - 2.5rem);
+      margin: 0.75rem auto 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-left: 4px solid #06b6d4;
+      border-radius: 6px;
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .subtitle-icon {
+      color: #06b6d4;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .subtitle-text {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ACCESSIBLE SELECTOR RING FOR BUTTONS */
+    .selectable {
+      outline: none;
+    }
+    .selectable:focus, .selectable.selector-btn-active {
+      outline: 3px solid #06b6d4 !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.9), 0 0 4px rgba(6, 182, 212, 0.6) !important;
+      animation: btn-selector-pulse 1.2s infinite alternate ease-in-out;
+      z-index: 100;
+    }
+    @keyframes btn-selector-pulse {
+      0% { box-shadow: 0 0 10px rgba(6, 182, 212, 0.7), 0 0 2px rgba(6, 182, 212, 0.5); }
+      100% { box-shadow: 0 0 18px rgba(6, 182, 212, 1), 0 0 8px rgba(6, 182, 212, 0.8); }
+    }
+
+    /* STARTER SCREEN STYLING */
+    .starter-screen {
+      max-width: 900px;
+      width: calc(100% - 2.5rem);
+      margin: 2rem auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+    .starter-hero {
+      text-align: center;
+    }
+    .starter-hero-title {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+    .starter-hero-sub {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+    .starter-section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fbbf24;
+      margin-bottom: 0.75rem;
+    }
+
+    /* DIFFICULTY GRID */
+    .difficulty-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 0.75rem;
+    }
+    .format-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 0.9rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    .format-card:hover, .format-card:focus {
+      border-color: #64748b;
+      background: #172554;
+    }
+    .format-card.active-format {
+      border-color: #f59e0b;
+      background: rgba(217, 119, 6, 0.15);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+    .format-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+    .format-details {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    /* STARTER TOGGLES */
+    .starter-toggles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    .btn-toggle-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.825rem;
+      cursor: pointer;
+    }
+    .toggle-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: #334155;
+      color: #94a3b8;
+    }
+    .toggle-pill.pill-on {
+      background: #10b981;
+      color: #0f172a;
+    }
+
+    .start-action-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .btn-start-game {
+      width: 100%;
+      max-width: 360px;
+      padding: 0.9rem 1.75rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+      border: 1px solid #f59e0b;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.02em;
+    }
+    .btn-start-game:hover, .btn-start-game:focus {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.5);
+    }
+
+    /* MAIN WORKSPACE */
+    main {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 1.25rem 1.25rem;
+      flex-grow: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    @media (min-width: 1024px) {
+      main {
+        grid-template-columns: 7fr 5fr;
+      }
+    }
+
+    /* LEFT COLUMN: BOARD & HUD */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .hud-card {
+      width: 100%;
+      max-width: 580px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    .hud-metric {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .hud-badge-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #fbbf24;
+    }
+    .hud-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .hud-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .digital-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: #090d16;
+      border: 1px solid #334155;
+      padding: 0.35rem 0.85rem;
+      border-radius: 6px;
+      color: #fbbf24;
+      letter-spacing: 0.06em;
+    }
+
+    /* MINESWEEPER BOARD WRAPPER & GRID */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 4px solid #334155;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5);
+      background-color: #1e293b;
+    }
+    .mine-board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      position: relative;
+      gap: 2px;
+      padding: 4px;
+      background-color: #090d16;
+    }
+
+    /* BOARD THEMES */
+    .theme-slate .tile-hidden.tile-light { background-color: #475569; }
+    .theme-slate .tile-hidden.tile-dark  { background-color: #3b485c; }
+    .theme-slate .tile-revealed          { background-color: #0f172a; }
+
+    .theme-ocean .tile-hidden.tile-light { background-color: #1e40af; }
+    .theme-ocean .tile-hidden.tile-dark  { background-color: #1d3587; }
+    .theme-ocean .tile-revealed          { background-color: #0b132b; }
+
+    .theme-contrast .tile-hidden.tile-light { background-color: #52525b; }
+    .theme-contrast .tile-hidden.tile-dark  { background-color: #3f3f46; }
+    .theme-contrast .tile-revealed          { background-color: #09090b; }
+
+    /* TILE STATES & NUMBER COLORS */
+    .mine-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      user-select: none;
+      outline: none;
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+    .mine-tile.tile-hidden {
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+    }
+    .mine-tile.tile-revealed {
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+    .mine-tile.tile-flagged {
+      background-color: rgba(217, 119, 6, 0.28) !important;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+    .mine-tile.tile-mine-exploded {
+      background-color: #dc2626 !important;
+      animation: mine-pulse 1s infinite alternate;
+    }
+    .mine-tile.tile-mine-revealed {
+      background-color: rgba(153, 27, 27, 0.55) !important;
+    }
+    .mine-tile.tile-false-flag {
+      background-color: rgba(234, 88, 12, 0.45) !important;
+    }
+    @keyframes mine-pulse {
+      0% { box-shadow: inset 0 0 12px #7f1d1d; }
+      100% { box-shadow: inset 0 0 20px #fecaca; }
+    }
+
+    .tile-number {
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .num-1 { color: #38bdf8; }
+    .num-2 { color: #34d399; }
+    .num-3 { color: #fb7185; }
+    .num-4 { color: #c084fc; }
+    .num-5 { color: #fbbf24; }
+    .num-6 { color: #2dd4bf; }
+    .num-7 { color: #f472b6; }
+    .num-8 { color: #f8fafc; }
+
+    .tile-svg {
+      width: 68%;
+      height: 68%;
+      pointer-events: none;
+    }
+
+    /* COORDINATE OVERLAY */
+    .coord-tag {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.65;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
+    /* BOARD RETICLE */
+    .mine-tile.cursor-sq, .mine-tile:focus {
+      outline: 3px solid #06b6d4 !important;
+      outline-offset: -2px;
+      box-shadow: inset 0 0 14px rgba(6, 182, 212, 0.9), 0 0 16px rgba(6, 182, 212, 0.75) !important;
+      z-index: 10;
+    }
+    .mine-tile.cursor-sq.cursor-shake {
+      animation: reticle-shake 0.25s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes reticle-shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(3px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    /* DIRECT COORDINATE INPUT BAR */
+    .algebraic-input-container {
+      width: 100%;
+      max-width: 580px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .algebraic-input-container label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+    .algebraic-input {
+      flex-grow: 1;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .algebraic-input:focus {
+      border-color: #06b6d4;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    }
+
+    /* KEYBOARD GUIDE BAR */
+    .keyboard-guide-bar {
+      width: 100%;
+      max-width: 580px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.725rem;
+      color: #94a3b8;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    kbd {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fbbf24;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      font-size: 0.75rem;
+    }
+
+    /* RIGHT COLUMN: CONTROLS & LOG */
+    .control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    .status-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .turn-status {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .status-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #64748b;
+      background: #10b981;
+    }
+    .status-dot.dot-danger { background: #ef4444; }
+    .status-dot.dot-win { background: #fbbf24; }
+
+    .status-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .status-main {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* KEYBOARD CONTROL HELP CARD */
+    .help-card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-top: 0.5rem;
+    }
+    .help-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+      padding-bottom: 0.3rem;
+      gap: 0.5rem;
+    }
+    .help-row-group {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fbbf24;
+      margin-top: 0.3rem;
+    }
+
+    /* ACTION LOG TABLE */
+    .history-card {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 210px;
+    }
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+    .move-counter {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .history-table-container {
+      flex-grow: 1;
+      overflow-y: auto;
+      max-height: 185px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.825rem;
+    }
+    .history-table th {
+      text-align: left;
+      padding: 0.35rem 0.5rem;
+      color: #64748b;
+      border-bottom: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      background-color: #1e293b;
+    }
+    .history-table td {
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    }
+    .log-action-reveal { color: #38bdf8; font-weight: 700; }
+    .log-action-flag { color: #fbbf24; font-weight: 700; }
+    .log-action-chord { color: #34d399; font-weight: 700; }
+    .log-action-mine { color: #f87171; font-weight: 700; }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid #334155;
+    }
+    .action-row .btn {
+      flex: 1 1 calc(45% - 0.4rem);
+      min-width: 100px;
+    }
+
+    /* MODAL POPUPS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-box {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 1.5rem;
+      max-width: 440px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+    .modal-overlay.active .modal-box {
+      transform: scale(1);
+    }
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.35rem;
+    }
+    .modal-desc {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 1.25rem;
+      line-height: 1.45;
+    }
+
+    footer {
+      background-color: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding: 0.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body class="theme-slate">
+
+  <!-- VISUALLY HIDDEN ARIA LIVE ANNOUNCER -->
+  <div id="aria-live-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- TOP HEADER TOOLBAR -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="12" cy="12" r="5" fill="currentColor"></circle>
+            <line x1="12" y1="2" x2="12" y2="5"></line>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="5" y2="12"></line>
+            <line x1="19" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line>
+            <line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line>
+            <line x1="19.07" y1="4.93" x2="16.95" y2="7.05"></line>
+            <line x1="7.05" y1="16.95" x2="4.93" y2="19.07"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            Accessible Minesweeper <span class="badge">1.0</span>
+          </h1>
+          <p class="brand-sub">Blind & Low-Vision Spatial Sweeper Engine</p>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="btn-sound" class="btn btn-icon selectable" data-label="Audio Earcons and Chimes" title="Toggle Audio Earcons & Chimes">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v6a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>
+        </button>
+        <button id="btn-voice-mode" class="btn btn-icon selectable" data-label="Voice Output Mode" title="Cycle Voice Output Mode">
+          <svg id="icon-voice-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          <svg id="icon-voice-aria" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" style="display:none;"><path d="M2 12h5l2 8 4-16 2 8h7"></path></svg>
+          <svg id="icon-voice-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        </button>
+        <button id="btn-theme" class="btn btn-icon selectable" data-label="Change Board Aesthetics" title="Cycle Board Aesthetics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a7 7 0 1 0 10 7"></path></svg>
+        </button>
+        <button id="btn-new-game" class="btn btn-amber selectable" data-label="Configure New Board">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Board
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE SPEECH SUBTITLE BAR -->
+  <div class="subtitle-bar">
+    <div class="subtitle-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+    </div>
+    <div id="subtitle-text" class="subtitle-text">Welcome to Accessible Minesweeper. Board Setup screen ready.</div>
+  </div>
+
+  <!-- STARTER SCREEN (SETUP ON LOAD) -->
+  <section id="starter-screen" class="starter-screen">
+    <div class="starter-hero">
+      <h2 class="starter-hero-title">Board Setup & Accessibility Settings</h2>
+      <p class="starter-hero-sub">Select your minefield size and accessibility controls. Use <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or <kbd>Arrow Keys</kbd> to navigate, <kbd>Space</kbd> to select, or press <kbd>Start Game</kbd> to begin.</p>
+    </div>
+
+    <div>
+      <div class="starter-section-title">Select Minefield Difficulty</div>
+      <div class="difficulty-grid" id="starter-diff-grid">
+        <button class="format-card selectable" data-rows="6" data-cols="6" data-mines="5" data-label="Difficulty: Micro 6 by 6 grid with 5 mines">
+          <span class="format-name">Micro 6×6</span>
+          <span class="format-details">36 Tiles | 5 Mines</span>
+        </button>
+        <button class="format-card selectable active-format" data-rows="9" data-cols="9" data-mines="10" data-label="Difficulty: Beginner 9 by 9 grid with 10 mines">
+          <span class="format-name">Beginner 9×9</span>
+          <span class="format-details">81 Tiles | 10 Mines</span>
+        </button>
+        <button class="format-card selectable" data-rows="12" data-cols="12" data-mines="22" data-label="Difficulty: Intermediate 12 by 12 grid with 22 mines">
+          <span class="format-name">Intermediate 12×12</span>
+          <span class="format-details">144 Tiles | 22 Mines</span>
+        </button>
+        <button class="format-card selectable" data-rows="16" data-cols="16" data-mines="40" data-label="Difficulty: Expert 16 by 16 grid with 40 mines">
+          <span class="format-name">Expert 16×16</span>
+          <span class="format-details">256 Tiles | 40 Mines</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="starter-section-title">Accessibility & Audio Controls</div>
+      <div class="starter-toggles">
+        <button id="starter-btn-voicemode" class="btn-toggle-switch selectable" data-label="Voice Output Mode">
+          <span>Voice Output Mode</span>
+          <span id="starter-pill-voicemode" class="toggle-pill pill-on">Built-in Voice</span>
+        </button>
+        <button id="starter-btn-earcons" class="btn-toggle-switch selectable" data-label="Audio Earcons and Chimes">
+          <span>Audio Earcons & Chimes</span>
+          <span id="starter-pill-earcons" class="toggle-pill pill-on">ON</span>
+        </button>
+        <button id="starter-btn-firstsafe" class="btn-toggle-switch selectable" data-label="First Reveal Safe Opening Guarantee">
+          <span>First Reveal Safe Opening</span>
+          <span id="starter-pill-firstsafe" class="toggle-pill pill-on">ON</span>
+        </button>
+        <button id="starter-btn-read-controls" class="btn-toggle-switch selectable" data-label="Read Keyboard Controls Guide">
+          <span>Read Keyboard Shortcuts Guide</span>
+          <span class="toggle-pill pill-on">SPEAK</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="start-action-container">
+      <button id="btn-start-game" class="btn-start-game selectable" data-label="Start Minesweeper Game Now">
+        Start Game
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN GAME WORKSPACE (HIDDEN INITIALLY) -->
+  <main id="game-workspace" style="display: none;">
+    <!-- LEFT: MINESWEEPER GRID & HUD -->
+    <section class="board-column">
+      <div id="top-hud" class="hud-card selectable" data-label="Minefield Status and Remaining Mines" tabindex="0">
+        <div class="hud-metric">
+          <div class="hud-badge-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="hud-label">Unflagged Mines</div>
+            <div id="hud-grid-info" class="hud-value">Beginner 9×9</div>
+          </div>
+        </div>
+        <div id="mines-counter" class="digital-counter">010</div>
+      </div>
+
+      <!-- MINESWEEPER BOARD DISPLAY -->
+      <div class="board-wrapper">
+        <div id="mine-board" class="mine-board" role="grid" aria-label="Minesweeper Grid"></div>
+      </div>
+
+      <!-- DIRECT COORDINATE COMMAND INPUT -->
+      <div class="algebraic-input-container">
+        <label for="coord-input">Cmd (G):</label>
+        <input type="text" id="coord-input" class="algebraic-input" placeholder="e.g. D5 (reveal), F D5 (flag), J D5 (jump)" autocomplete="off" spellcheck="false">
+      </div>
+
+      <!-- KEYBOARD ACCESSIBILITY QUICK GUIDE BAR -->
+      <div class="keyboard-guide-bar">
+        <span><kbd>I/J/K/L</kbd> Nav</span>
+        <span>&bull;</span>
+        <span><kbd>Space</kbd> Reveal/Chord</span>
+        <span>&bull;</span>
+        <span><kbd>M</kbd> Flag</span>
+        <span>&bull;</span>
+        <span><kbd>Tab</kbd> Frontier</span>
+        <span>&bull;</span>
+        <span><kbd>A</kbd> 3×3 Scan</span>
+        <span>&bull;</span>
+        <span><kbd>R/F/D</kbd> Lines</span>
+        <span>&bull;</span>
+        <span><kbd>W/E</kbd> Lists</span>
+        <span>&bull;</span>
+        <span><kbd>S</kbd> Status</span>
+        <span>&bull;</span>
+        <span><kbd>H</kbd> Help</span>
+      </div>
+
+      <div id="bottom-hud" class="hud-card selectable" data-label="Safe Tiles Remaining and Elapsed Clock" tabindex="0">
+        <div class="hud-metric">
+          <div class="hud-badge-icon" style="color: #34d399;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div class="hud-label">Safe Tiles Remaining</div>
+            <div id="safe-remaining-text" class="hud-value">71 tiles left</div>
+          </div>
+        </div>
+        <div id="elapsed-timer" class="digital-counter" style="color: #cbd5e1;">00:00</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS & LOG -->
+    <section class="control-column">
+      <div class="card status-card">
+        <div class="turn-status">
+          <div id="status-dot" class="status-dot"></div>
+          <div>
+            <div class="status-lbl">Field Status</div>
+            <div id="status-text" class="status-main">Active Sweep</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEYBOARD CONTROL HELP CARD -->
+      <div class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="section-title">Clustered Keyboard Shortcuts Guide</div>
+          <button id="btn-read-controls" class="btn btn-amber selectable" data-label="Read Keyboard Controls Guide" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+            Read Controls
+          </button>
+        </div>
+        <div class="help-card-content">
+          <div class="help-row-group">Right-Hand Navigation & Actions</div>
+          <div class="help-row"><span>Move Reticle (Up / Left / Down / Right)</span> <span><kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>
+          <div class="help-row"><span>Reveal Tile / Chord Number / Click Button</span> <span><kbd>Space</kbd> or <kbd>Enter</kbd></span></div>
+          <div class="help-row"><span>Mark / Unmark Mine Flag</span> <span><kbd>M</kbd> or <kbd>Z</kbd></span></div>
+          <div class="help-row"><span>Cycle Frontier Unrevealed Tiles</span> <span><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></span></div>
+          <div class="help-row"><span>Return Focus to Board Grid</span> <span><kbd>X</kbd> or <kbd>Esc</kbd></span></div>
+
+          <div class="help-row-group">Left-Hand Tactical Scanners</div>
+          <div class="help-row"><span>Analyze 3×3 Neighborhood & Unsatisfied Mines</span> <span><kbd>A</kbd></span></div>
+          <div class="help-row"><span>Scan Current Row / Column / Diagonals</span> <span><kbd>R</kbd> / <kbd>F</kbd> / <kbd>D</kbd></span></div>
+          <div class="help-row"><span>Frontier Targets / Placed Flags Roster</span> <span><kbd>W</kbd> / <kbd>E</kbd></span></div>
+          <div class="help-row"><span>Status & Last Action Recap</span> <span><kbd>S</kbd></span></div>
+
+          <div class="help-row-group">Coordinates, Clock & Voice Settings</div>
+          <div class="help-row"><span>Command Box (<kbd>D5</kbd> Reveal, <kbd>F D5</kbd> Flag, <kbd>J D5</kbd> Jump)</span> <span><kbd>G</kbd></span></div>
+          <div class="help-row"><span>Announce Elapsed Time & Mine Count</span> <span><kbd>T</kbd></span></div>
+          <div class="help-row"><span>Slower Speech Rate / Faster Speech Rate</span> <span><kbd>C</kbd> / <kbd>B</kbd></span></div>
+          <div class="help-row"><span>Cycle Voice Mode (Built-in / ARIA / Muted)</span> <span><kbd>V</kbd></span></div>
+          <div class="help-row"><span>Spoken Keyboard Shortcuts Overview</span> <span><kbd>H</kbd></span></div>
+        </div>
+      </div>
+
+      <!-- SWEEP ACTION LOG TABLE -->
+      <div class="card history-card">
+        <div class="history-header">
+          <span class="section-title">Sweep Log</span>
+          <span id="move-counter" class="move-counter">0 actions</span>
+        </div>
+        <div id="history-scroll" class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th style="width:18%;">#</th>
+                <th style="width:42%;">Action</th>
+                <th style="width:40%;">Result</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-restart-same" class="btn btn-danger selectable" data-label="Restart Current Board Size">Restart</button>
+          <button id="btn-match-result" class="btn btn-amber selectable" data-label="View Board Result Summary" style="display: none;">Result</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Accessible Minesweeper &bull; Blind & Low-Vision Spatial Audio Interface
+  </footer>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameover-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="gameover-title" class="modal-title">Board Cleared!</h3>
+      <p id="gameover-reason" class="modal-desc">All safe tiles revealed without triggering a mine.</p>
+      <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:1rem;">
+        <button id="modal-btn-restart" class="btn btn-amber selectable" data-label="Play Again">Play Again</button>
+        <button id="modal-btn-inspect" class="btn selectable" data-label="Inspect Minefield">Inspect Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG ICON DEFINITIONS -->
+  <svg style="display: none;">
+    <defs>
+      <g id="icon-flag">
+        <path d="M 6 3 L 6 21" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M 6 4 L 19 8.5 L 6 13 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M 3.5 21 L 10.5 21" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <g id="icon-mine">
+        <circle cx="12" cy="12" r="5.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>
+        <line x1="12" y1="2.5" x2="12" y2="21.5" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="5.2" y1="5.2" x2="18.8" y2="18.8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="18.8" y1="5.2" x2="5.2" y2="18.8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="10.2" cy="10.2" r="1.4" fill="#ef4444"/>
+      </g>
+      <g id="icon-false-flag">
+        <path d="M 6 3 L 6 21" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+        <path d="M 6 4 L 18 8.5 L 6 13 Z" fill="#64748b"/>
+        <line x1="4" y1="4" x2="20" y2="20" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="20" y1="4" x2="4" y2="20" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    const FILES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
+
+    /* ==========================================================================
+       1. SPATIAL AUDIO EARCON SYNTHESIZER (WEB AUDIO API)
+       ========================================================================== */
+    class MinesweeperSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.unlocked = false;
+        this.bindUnlockListeners();
+      }
+
+      bindUnlockListeners() {
+        const unlock = () => {
+          this.unlocked = true;
+          this.init();
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (this.ctx && this.ctx.state === 'running') {
+            ['keydown', 'pointerdown', 'touchstart'].forEach(evt =>
+              window.removeEventListener(evt, unlock, true)
+            );
+          }
+        };
+        ['keydown', 'pointerdown', 'touchstart'].forEach(evt =>
+          window.addEventListener(evt, unlock, { capture: true, passive: true })
+        );
+      }
+
+      init() {
+        if (!this.unlocked) return;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+      }
+
+      play(type, param = 0) {
+        if (this.muted || !this.unlocked) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const trigger = () => {
+          const now = this.ctx.currentTime;
+
+          try {
+            if (type === 'tick-light') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(520, now);
+              osc.frequency.exponentialRampToValueAtTime(260, now + 0.02);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.02);
+            } else if (type === 'tick-dark') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(380, now);
+              osc.frequency.exponentialRampToValueAtTime(190, now + 0.02);
+              gain.gain.setValueAtTime(0.13, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.02);
+            } else if (type === 'revealed-zero') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(220, now);
+              osc.frequency.exponentialRampToValueAtTime(165, now + 0.03);
+              gain.gain.setValueAtTime(0.09, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.03);
+            } else if (type === 'revealed-num') {
+              const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+              const freq = scale[Math.max(0, Math.min(7, (param || 1) - 1))];
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.16, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.06);
+            } else if (type === 'flag-hover' || type === 'flag-on') {
+              [587.33, 880].forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.04);
+                gain.gain.setValueAtTime(0.18, now + i * 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.05);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now + i * 0.04); osc.stop(now + i * 0.04 + 0.055);
+              });
+            } else if (type === 'flag-off') {
+              [880, 587.33].forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.04);
+                gain.gain.setValueAtTime(0.16, now + i * 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.05);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now + i * 0.04); osc.stop(now + i * 0.04 + 0.055);
+              });
+            } else if (type === 'cascade') {
+              const notes = [440, 554.37, 659.25, 880];
+              notes.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.035);
+                gain.gain.setValueAtTime(0.15, now + i * 0.035);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.08);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now + i * 0.035); osc.stop(now + i * 0.035 + 0.085);
+              });
+            } else if (type === 'frontier-jump') {
+              [523.25, 783.99].forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.03);
+                gain.gain.setValueAtTime(0.14, now + i * 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.03 + 0.04);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now + i * 0.03); osc.stop(now + i * 0.03 + 0.045);
+              });
+            } else if (type === 'edge-bump') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(110, now);
+              osc.frequency.exponentialRampToValueAtTime(55, now + 0.05);
+              gain.gain.setValueAtTime(0.25, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'btn-click') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+              gain.gain.setValueAtTime(0.18, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'invalid') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(130, now);
+              gain.gain.setValueAtTime(0.2, now);
+              gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.12);
+            } else if (type === 'explosion') {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(160, now);
+              osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+              gain.gain.setValueAtTime(0.32, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(now); osc.stop(now + 0.56);
+            } else if (type === 'victory') {
+              [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const startTime = now + idx * 0.1;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.22, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(startTime); osc.stop(startTime + 0.46);
+              });
+            }
+          } catch (e) {}
+        };
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().then(trigger).catch(() => {});
+        } else {
+          trigger();
+        }
+      }
+    }
+
+    const soundEngine = new MinesweeperSoundEngine();
+
+    /* ==========================================================================
+       1B. ACCESSIBLE SPEECH & ARIA LIVE ANNOUNCER
+       ========================================================================== */
+    class MinesweeperSpeechEngine {
+      constructor() {
+        this.mode = 'builtin'; // 'builtin' | 'aria' | 'muted'
+        this.speechRate = 1.15;
+        this.voice = null;
+        this.subtitleEl = document.getElementById('subtitle-text');
+        this.ariaAnnouncerEl = document.getElementById('aria-live-announcer');
+        this.initVoice();
+      }
+
+      initVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const setVoice = () => {
+          try {
+            const voices = window.speechSynthesis.getVoices();
+            if (voices && voices.length > 0) {
+              this.voice = voices.find(v => v.lang && v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel')))
+                        || voices.find(v => v.lang && v.lang.startsWith('en'))
+                        || voices[0] || null;
+            }
+          } catch (e) {
+            this.voice = null;
+          }
+        };
+        setVoice();
+        if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
+          speechSynthesis.onvoiceschanged = setVoice;
+        }
+      }
+
+      speak(text) {
+        if (this.subtitleEl) this.subtitleEl.textContent = text;
+        if (this.ariaAnnouncerEl) {
+          this.ariaAnnouncerEl.textContent = '';
+          void this.ariaAnnouncerEl.offsetWidth;
+          this.ariaAnnouncerEl.textContent = text;
+        }
+
+        if (this.mode !== 'builtin' || !('speechSynthesis' in window)) return;
+
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          if (this.voice) utterance.voice = this.voice;
+          utterance.rate = this.speechRate;
+          utterance.pitch = 1.0;
+          utterance.volume = 1.0;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
+      }
+
+      adjustRate(delta) {
+        let newRate = Math.round((this.speechRate + delta) * 10) / 10;
+        if (newRate < 0.7) newRate = 0.7;
+        if (newRate > 2.2) newRate = 2.2;
+        this.speechRate = newRate;
+        this.speak(`Speech rate ${this.speechRate}x`);
+      }
+    }
+
+    const speechEngine = new MinesweeperSpeechEngine();
+
+    /* ==========================================================================
+       2. MINESWEEPER RULES & FLOOD-FILL ENGINE
+       ========================================================================== */
+    class MinesweeperEngine {
+      constructor() {
+        this.rows = 9;
+        this.cols = 9;
+        this.totalMines = 10;
+        this.firstClickSafe = true;
+        this.reset(9, 9, 10, true);
+      }
+
+      reset(rows = this.rows, cols = this.cols, mines = this.totalMines, firstClickSafe = this.firstClickSafe) {
+        this.rows = rows;
+        this.cols = cols;
+        this.totalMines = mines;
+        this.firstClickSafe = firstClickSafe;
+        this.minesPlaced = false;
+        this.isGameOver = false;
+        this.isVictory = false;
+        this.explodedCoord = null;
+        this.revealedCount = 0;
+        this.flagCount = 0;
+        this.actionLog = [];
+
+        this.grid = Array(rows).fill(null).map((_, r) =>
+          Array(cols).fill(null).map((__, c) => ({
+            r,
+            c,
+            isMine: false,
+            isRevealed: false,
+            isFlagged: false,
+            adjacentMines: 0
+          }))
+        );
+      }
+
+      coordName(r, c) {
+        return `${FILES[c]}${r + 1}`;
+      }
+
+      spokenCoord(r, c) {
+        return `${FILES[c]} ${r + 1}`;
+      }
+
+      getNeighbors(r, c) {
+        const list = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
+              list.push(this.grid[nr][nc]);
+            }
+          }
+        }
+        return list;
+      }
+
+      placeMines(safeR, safeC) {
+        const candidates = [];
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (this.firstClickSafe) {
+              if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+            } else {
+              if (r === safeR && c === safeC) continue;
+            }
+            candidates.push({ r, c });
+          }
+        }
+
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+
+        const count = Math.min(this.totalMines, candidates.length);
+        for (let i = 0; i < count; i++) {
+          const { r, c } = candidates[i];
+          this.grid[r][c].isMine = true;
+        }
+
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (!this.grid[r][c].isMine) {
+              this.grid[r][c].adjacentMines = this.getNeighbors(r, c).filter(n => n.isMine).length;
+            }
+          }
+        }
+        this.minesPlaced = true;
+      }
+
+      toggleFlag(r, c) {
+        if (this.isGameOver) return { status: 'gameover' };
+        const cell = this.grid[r][c];
+        if (cell.isRevealed) return { status: 'already-revealed' };
+
+        cell.isFlagged = !cell.isFlagged;
+        this.flagCount += cell.isFlagged ? 1 : -1;
+
+        const actionLabel = cell.isFlagged ? `Flag ${this.coordName(r, c)}` : `Unflag ${this.coordName(r, c)}`;
+        const resultLabel = `${this.totalMines - this.flagCount} left`;
+        this.actionLog.push({ type: 'flag', action: actionLabel, result: resultLabel });
+
+        return { status: cell.isFlagged ? 'flagged' : 'unflagged' };
+      }
+
+      reveal(r, c) {
+        if (this.isGameOver) return { status: 'gameover' };
+        const cell = this.grid[r][c];
+        if (cell.isFlagged) return { status: 'flagged-blocked' };
+
+        if (cell.isRevealed) {
+          return this.chordReveal(r, c);
+        }
+
+        if (!this.minesPlaced) {
+          this.placeMines(r, c);
+        }
+
+        if (cell.isMine) {
+          cell.isRevealed = true;
+          this.isGameOver = true;
+          this.isVictory = false;
+          this.explodedCoord = { r, c };
+          this.revealAllMines();
+          this.actionLog.push({ type: 'mine', action: `Reveal ${this.coordName(r, c)}`, result: 'MINE!' });
+          return { status: 'exploded', r, c };
+        }
+
+        const opened = this.floodFillReveal(r, c);
+        const totalSafe = this.rows * this.cols - this.totalMines;
+        const won = this.revealedCount >= totalSafe;
+
+        const resultStr = opened.length > 1
+          ? `Opened ${opened.length} (${cell.adjacentMines})`
+          : (cell.adjacentMines === 0 ? 'Empty (0)' : `Clue ${cell.adjacentMines}`);
+
+        this.actionLog.push({ type: 'reveal', action: `Reveal ${this.coordName(r, c)}`, result: resultStr });
+
+        if (won) {
+          this.isGameOver = true;
+          this.isVictory = true;
+          this.autoFlagRemainingMines();
+          return { status: 'victory', opened, cell };
+        }
+
+        return { status: 'revealed', opened, cell };
+      }
+
+      chordReveal(r, c) {
+        const cell = this.grid[r][c];
+        if (!cell.isRevealed || cell.adjacentMines === 0) {
+          return { status: 'already-revealed-zero' };
+        }
+        const neighbors = this.getNeighbors(r, c);
+        const flaggedNeighbors = neighbors.filter(n => n.isFlagged);
+        const hiddenUnflagged = neighbors.filter(n => !n.isRevealed && !n.isFlagged);
+
+        if (hiddenUnflagged.length === 0) {
+          return { status: 'chord-nothing-left' };
+        }
+
+        if (flaggedNeighbors.length !== cell.adjacentMines) {
+          return {
+            status: 'chord-mismatch',
+            needed: cell.adjacentMines,
+            placed: flaggedNeighbors.length
+          };
+        }
+
+        let totalOpened = [];
+        for (const target of hiddenUnflagged) {
+          if (target.isMine) {
+            target.isRevealed = true;
+            this.isGameOver = true;
+            this.isVictory = false;
+            this.explodedCoord = { r: target.r, c: target.c };
+            this.revealAllMines();
+            this.actionLog.push({ type: 'mine', action: `Chord ${this.coordName(r, c)}`, result: `MINE ${this.coordName(target.r, target.c)}!` });
+            return { status: 'exploded', r: target.r, c: target.c };
+          }
+          totalOpened.push(...this.floodFillReveal(target.r, target.c));
+        }
+
+        const totalSafe = this.rows * this.cols - this.totalMines;
+        const won = this.revealedCount >= totalSafe;
+        this.actionLog.push({ type: 'chord', action: `Chord ${this.coordName(r, c)}`, result: `Opened ${totalOpened.length}` });
+
+        if (won) {
+          this.isGameOver = true;
+          this.isVictory = true;
+          this.autoFlagRemainingMines();
+          return { status: 'victory', opened: totalOpened, cell, isChord: true };
+        }
+
+        return { status: 'chorded', opened: totalOpened, cell };
+      }
+
+      floodFillReveal(startR, startC) {
+        const opened = [];
+        const queue = [this.grid[startR][startC]];
+        const visited = new Set([`${startR},${startC}`]);
+
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          if (curr.isRevealed || curr.isFlagged || curr.isMine) continue;
+
+          curr.isRevealed = true;
+          this.revealedCount++;
+          opened.push(curr);
+
+          if (curr.adjacentMines === 0) {
+            for (const n of this.getNeighbors(curr.r, curr.c)) {
+              const key = `${n.r},${n.c}`;
+              if (!visited.has(key) && !n.isRevealed && !n.isFlagged && !n.isMine) {
+                visited.add(key);
+                queue.push(n);
+              }
+            }
+          }
+        }
+        return opened;
+      }
+
+      revealAllMines() {
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = this.grid[r][c];
+            if (cell.isMine && !cell.isFlagged) {
+              cell.isRevealed = true;
+            }
+          }
+        }
+      }
+
+      autoFlagRemainingMines() {
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = this.grid[r][c];
+            if (cell.isMine && !cell.isFlagged) {
+              cell.isFlagged = true;
+              this.flagCount++;
+            }
+          }
+        }
+      }
+
+      getFrontierTiles() {
+        const frontier = [];
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = this.grid[r][c];
+            if (!cell.isRevealed && !cell.isFlagged) {
+              const hasRevealedNeighbor = this.getNeighbors(r, c).some(n => n.isRevealed);
+              if (hasRevealedNeighbor) frontier.push(cell);
+            }
+          }
+        }
+        return frontier;
+      }
+    }
+
+    /* ==========================================================================
+       3. ACCESSIBLE UI CONTROLLER & 2D SPATIAL SELECTOR ENGINE
+       ========================================================================== */
+    class MinesweeperUI {
+      constructor() {
+        this.engine = new MinesweeperEngine();
+
+        this.currentScreen = 'starter'; // 'starter' | 'game'
+        this.selectorMode = 'button';   // 'board' | 'button'
+        this.cursor = { r: 4, c: 4 };
+        this.activeButtonIndex = 0;
+        this.frontierCycleIndex = -1;
+
+        this.selectedRows = 9;
+        this.selectedCols = 9;
+        this.selectedMines = 10;
+        this.difficultyLabel = 'Beginner 9×9';
+        this.firstClickSafe = true;
+
+        this.themeIndex = 0;
+        this.themes = ['slate', 'ocean', 'contrast'];
+
+        this.inspectingBoard = false;
+        this.isShaking = false;
+        this.elapsedSeconds = 0;
+        this.timerInterval = null;
+
+        this.bindDOM();
+        this.setupEvents();
+        this.showStarterScreen(false);
+      }
+
+      bindDOM() {
+        this.starterScreen = document.getElementById('starter-screen');
+        this.gameWorkspace = document.getElementById('game-workspace');
+        this.boardEl = document.getElementById('mine-board');
+
+        this.hudGridInfo = document.getElementById('hud-grid-info');
+        this.minesCounter = document.getElementById('mines-counter');
+        this.safeRemainingText = document.getElementById('safe-remaining-text');
+        this.elapsedTimer = document.getElementById('elapsed-timer');
+
+        this.statusDot = document.getElementById('status-dot');
+        this.statusText = document.getElementById('status-text');
+        this.historyBody = document.getElementById('history-body');
+        this.moveCounter = document.getElementById('move-counter');
+
+        this.gameoverModal = document.getElementById('gameover-modal');
+        this.matchResultBtn = document.getElementById('btn-match-result');
+        this.coordInput = document.getElementById('coord-input');
+
+        this.pillVoiceMode = document.getElementById('starter-pill-voicemode');
+        this.pillEarcons = document.getElementById('starter-pill-earcons');
+        this.pillFirstSafe = document.getElementById('starter-pill-firstsafe');
+      }
+
+      getSelectableButtons() {
+        if (this.gameoverModal.classList.contains('active')) {
+          return Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+        }
+        const activeContainer = this.currentScreen === 'starter' ? this.starterScreen : this.gameWorkspace;
+        const pageButtons = Array.from(activeContainer.querySelectorAll('.selectable'));
+        const headerButtons = Array.from(document.querySelectorAll('header .selectable'));
+
+        return [...headerButtons, ...pageButtons].filter(el => {
+          return el.offsetParent !== null && window.getComputedStyle(el).display !== 'none' && !el.closest('.modal-overlay');
+        });
+      }
+
+      unselectButtons() {
+        document.querySelectorAll('.selectable').forEach(btn => {
+          btn.classList.remove('selector-btn-active');
+          if (document.activeElement === btn) {
+            btn.blur();
+          }
+        });
+        if (document.activeElement && document.activeElement !== this.coordInput) {
+          document.activeElement.blur();
+        }
+      }
+
+      setupEvents() {
+        // Header toolbar buttons
+        document.getElementById('btn-sound').addEventListener('click', () => this.toggleSound());
+        document.getElementById('btn-voice-mode').addEventListener('click', () => this.cycleVoiceMode());
+        document.getElementById('btn-theme').addEventListener('click', () => this.cycleTheme());
+        document.getElementById('btn-new-game').addEventListener('click', () => this.showStarterScreen(true));
+
+        // Starter screen difficulty cards
+        document.querySelectorAll('#starter-diff-grid .format-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            const rows = parseInt(e.currentTarget.dataset.rows, 10);
+            const cols = parseInt(e.currentTarget.dataset.cols, 10);
+            const mines = parseInt(e.currentTarget.dataset.mines, 10);
+            this.selectDifficulty(rows, cols, mines, e.currentTarget);
+          });
+        });
+
+        // Starter screen toggles
+        document.getElementById('starter-btn-voicemode').addEventListener('click', () => this.cycleVoiceMode());
+        document.getElementById('starter-btn-earcons').addEventListener('click', () => this.toggleSound());
+        document.getElementById('starter-btn-firstsafe').addEventListener('click', () => this.toggleFirstSafe());
+        document.getElementById('starter-btn-read-controls').addEventListener('click', () => this.speakShortcutHelp());
+        document.getElementById('btn-read-controls').addEventListener('click', () => this.speakShortcutHelp());
+        document.getElementById('btn-start-game').addEventListener('click', () => this.startMatchFromSetup());
+
+        // HUD cards click
+        document.getElementById('top-hud').addEventListener('click', () => this.speakStatusSummary());
+        document.getElementById('bottom-hud').addEventListener('click', () => this.speakTimeAndMines());
+
+        // Right-panel action buttons
+        document.getElementById('btn-restart-same').addEventListener('click', () => this.startMatchFromSetup());
+        this.matchResultBtn.addEventListener('click', () => this.openMatchResultModal());
+
+        // Modal buttons
+        document.getElementById('modal-btn-restart').addEventListener('click', () => {
+          this.gameoverModal.classList.remove('active');
+          this.unselectButtons();
+          this.startMatchFromSetup();
+        });
+        document.getElementById('modal-btn-inspect').addEventListener('click', () => {
+          this.inspectingBoard = true;
+          this.gameoverModal.classList.remove('active');
+          this.selectorMode = 'board';
+          this.activeButtonIndex = 0;
+          this.unselectButtons();
+          speechEngine.speak("Inspecting minefield mode enabled. Navigate with I J K L or Arrow keys and press Space or A to inspect tiles.");
+          this.render();
+        });
+
+        // Direct coordinate command box
+        const stopProp = (e) => e.stopPropagation();
+        this.coordInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.executeCoordinateCommand(this.coordInput.value.trim());
+          } else if (e.key === 'Escape' || e.key === 'x' || e.key === 'X') {
+            e.preventDefault();
+            this.coordInput.value = '';
+            this.coordInput.blur();
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            speechEngine.speak("Canceled coordinate input.");
+            this.render();
+          }
+        });
+        this.coordInput.addEventListener('keyup', stopProp);
+        this.coordInput.addEventListener('keypress', stopProp);
+
+        // Global keyboard handler
+        window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+      }
+
+      /* --- STARTER & GAME LIFECYCLE --- */
+      showStarterScreen(playSound = true) {
+        clearInterval(this.timerInterval);
+        this.currentScreen = 'starter';
+        this.selectorMode = 'button';
+        this.inspectingBoard = false;
+        this.gameoverModal.classList.remove('active');
+
+        this.starterScreen.style.display = 'flex';
+        this.gameWorkspace.style.display = 'none';
+
+        const buttons = this.getSelectableButtons();
+        const startBtn = document.getElementById('btn-start-game');
+        const idx = buttons.indexOf(startBtn);
+        this.activeButtonIndex = idx >= 0 ? idx : 0;
+
+        if (playSound) soundEngine.play('btn-click');
+        speechEngine.speak("Board setup screen. Select a minefield difficulty and press Start Game.");
+        this.render();
+      }
+
+      selectDifficulty(rows, cols, mines, cardEl) {
+        document.querySelectorAll('#starter-diff-grid .format-card').forEach(c => c.classList.remove('active-format'));
+        if (cardEl) cardEl.classList.add('active-format');
+
+        this.selectedRows = rows;
+        this.selectedCols = cols;
+        this.selectedMines = mines;
+        const names = {
+          6: 'Micro 6×6',
+          9: 'Beginner 9×9',
+          12: 'Intermediate 12×12',
+          16: 'Expert 16×16'
+        };
+        this.difficultyLabel = names[rows] || `${rows}×${cols}`;
+
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Selected ${this.difficultyLabel} with ${mines} mines.`);
+      }
+
+      startMatchFromSetup() {
+        this.currentScreen = 'game';
+        this.starterScreen.style.display = 'none';
+        this.gameWorkspace.style.display = 'grid';
+        this.gameoverModal.classList.remove('active');
+
+        this.engine.reset(this.selectedRows, this.selectedCols, this.selectedMines, this.firstClickSafe);
+        this.cursor = { r: Math.floor(this.selectedRows / 2), c: Math.floor(this.selectedCols / 2) };
+        this.frontierCycleIndex = -1;
+        this.inspectingBoard = false;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        this.startTimer();
+        soundEngine.play('btn-click');
+        const centerCoord = this.engine.spokenCoord(this.cursor.r, this.cursor.c);
+        speechEngine.speak(`Game started. ${this.difficultyLabel}, ${this.selectedMines} mines. Cursor at center tile ${centerCoord}. Press Space to reveal.`);
+        this.render();
+      }
+
+      startTimer() {
+        clearInterval(this.timerInterval);
+        this.elapsedSeconds = 0;
+        this.updateTimerDisplay();
+        this.timerInterval = setInterval(() => {
+          if (this.engine.isGameOver || this.currentScreen !== 'game') return;
+          this.elapsedSeconds++;
+          this.updateTimerDisplay();
+        }, 1000);
+      }
+
+      updateTimerDisplay() {
+        const m = Math.floor(this.elapsedSeconds / 60);
+        const s = this.elapsedSeconds % 60;
+        this.elapsedTimer.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      }
+
+      /* --- TOGGLES --- */
+      toggleSound() {
+        soundEngine.muted = !soundEngine.muted;
+        document.getElementById('icon-sound-on').style.display = soundEngine.muted ? 'none' : 'block';
+        document.getElementById('icon-sound-off').style.display = soundEngine.muted ? 'block' : 'none';
+        this.pillEarcons.textContent = soundEngine.muted ? 'OFF' : 'ON';
+        this.pillEarcons.className = `toggle-pill ${soundEngine.muted ? '' : 'pill-on'}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(soundEngine.muted ? "Audio Earcons and Chimes: Off" : "Audio Earcons and Chimes: On");
+      }
+
+      cycleVoiceMode() {
+        const modes = ['builtin', 'aria', 'muted'];
+        const nextMode = modes[(modes.indexOf(speechEngine.mode) + 1) % modes.length];
+        speechEngine.mode = nextMode;
+
+        document.getElementById('icon-voice-on').style.display = nextMode === 'builtin' ? 'block' : 'none';
+        document.getElementById('icon-voice-aria').style.display = nextMode === 'aria' ? 'block' : 'none';
+        document.getElementById('icon-voice-off').style.display = nextMode === 'muted' ? 'block' : 'none';
+
+        const labelText = nextMode === 'builtin' ? 'Built-in Voice' : (nextMode === 'aria' ? 'Screen Reader ARIA Only' : 'Muted');
+        this.pillVoiceMode.textContent = labelText;
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Voice Output Mode: ${labelText}`);
+      }
+
+      toggleFirstSafe() {
+        this.firstClickSafe = !this.firstClickSafe;
+        this.pillFirstSafe.textContent = this.firstClickSafe ? 'ON' : 'OFF';
+        this.pillFirstSafe.className = `toggle-pill ${this.firstClickSafe ? 'pill-on' : ''}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(this.firstClickSafe ? "First Reveal Safe Opening: Enabled" : "First Reveal Safe Opening: Disabled");
+      }
+
+      cycleTheme() {
+        this.themeIndex = (this.themeIndex + 1) % this.themes.length;
+        const themeName = this.themes[this.themeIndex];
+        document.body.className = `theme-${themeName}`;
+        soundEngine.play('btn-click');
+        speechEngine.speak(`Board Aesthetics Changed to ${themeName}`);
+      }
+
+      /* --- TILE ACTIONS (REVEAL & FLAG) --- */
+      handleTileReveal(r = this.cursor.r, c = this.cursor.c) {
+        if (this.currentScreen !== 'game') return;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        if (this.inspectingBoard || this.engine.isGameOver) {
+          this.announceTile(r, c, true);
+          return;
+        }
+
+        const res = this.engine.reveal(r, c);
+        const coord = this.engine.spokenCoord(r, c);
+
+        if (res.status === 'flagged-blocked') {
+          this.triggerSelectorShake();
+          soundEngine.play('invalid');
+          speechEngine.speak(`${coord} is flagged. Press M to unflag before revealing.`);
+          return;
+        }
+
+        if (res.status === 'already-revealed-zero') {
+          soundEngine.play('revealed-zero');
+          speechEngine.speak(`${coord} is already revealed and empty.`);
+          return;
+        }
+
+        if (res.status === 'chord-nothing-left') {
+          soundEngine.play('revealed-num', this.engine.grid[r][c].adjacentMines);
+          speechEngine.speak(`${coord}, clue ${this.engine.grid[r][c].adjacentMines}. All surrounding tiles are already resolved.`);
+          return;
+        }
+
+        if (res.status === 'chord-mismatch') {
+          this.triggerSelectorShake();
+          soundEngine.play('invalid');
+          speechEngine.speak(`Cannot chord ${coord}: clue ${res.needed} requires ${res.needed} adjacent flags, currently ${res.placed} placed.`);
+          return;
+        }
+
+        if (res.status === 'exploded') {
+          clearInterval(this.timerInterval);
+          soundEngine.play('explosion');
+          const badCoord = this.engine.spokenCoord(res.r, res.c);
+          speechEngine.speak(`Boom! Mine triggered at ${badCoord}. Game over.`);
+          this.render();
+          setTimeout(() => this.openMatchResultModal(), 350);
+          return;
+        }
+
+        if (res.status === 'victory') {
+          clearInterval(this.timerInterval);
+          soundEngine.play('victory');
+          speechEngine.speak(`Victory! Revealed ${coord} and cleared the entire minefield in ${this.elapsedSeconds} seconds.`);
+          this.render();
+          setTimeout(() => this.openMatchResultModal(), 350);
+          return;
+        }
+
+        if (res.status === 'revealed' || res.status === 'chorded') {
+          const openedCount = res.opened.length;
+          if (openedCount > 1) {
+            soundEngine.play('cascade');
+          } else if (res.cell.adjacentMines === 0) {
+            soundEngine.play('revealed-zero');
+          } else {
+            soundEngine.play('revealed-num', res.cell.adjacentMines);
+          }
+
+          const totalSafe = this.engine.rows * this.engine.cols - this.engine.totalMines;
+          const safeLeft = totalSafe - this.engine.revealedCount;
+
+          if (res.status === 'chorded') {
+            speechEngine.speak(`Chorded ${coord}, opened ${openedCount} tiles. ${safeLeft} safe tiles left.`);
+          } else if (openedCount > 1) {
+            const centerInfo = res.cell.adjacentMines === 0 ? 'empty' : `clue ${res.cell.adjacentMines}`;
+            speechEngine.speak(`Revealed ${coord}, ${centerInfo}. Cascade opened ${openedCount} tiles. ${safeLeft} safe tiles left.`);
+          } else {
+            speechEngine.speak(`Revealed ${coord}, clue ${res.cell.adjacentMines}.`);
+          }
+          this.render();
+        }
+      }
+
+      handleTileFlag(r = this.cursor.r, c = this.cursor.c) {
+        if (this.currentScreen !== 'game' || this.engine.isGameOver || this.inspectingBoard) return;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        const res = this.engine.toggleFlag(r, c);
+        const coord = this.engine.spokenCoord(r, c);
+        const minesLeft = this.engine.totalMines - this.engine.flagCount;
+
+        if (res.status === 'already-revealed') {
+          this.triggerSelectorShake();
+          soundEngine.play('invalid');
+          speechEngine.speak(`${coord} is already revealed and cannot be flagged.`);
+          return;
+        }
+
+        if (res.status === 'flagged') {
+          soundEngine.play('flag-on');
+          speechEngine.speak(`Flagged ${coord}. ${minesLeft} unflagged mines remaining.`);
+        } else if (res.status === 'unflagged') {
+          soundEngine.play('flag-off');
+          speechEngine.speak(`Removed flag from ${coord}. ${minesLeft} unflagged mines remaining.`);
+        }
+        this.render();
+      }
+
+      openMatchResultModal() {
+        const titleEl = document.getElementById('gameover-title');
+        const reasonEl = document.getElementById('gameover-reason');
+        if (this.engine.isVictory) {
+          titleEl.textContent = 'Minefield Cleared!';
+          reasonEl.textContent = `You cleared all ${this.engine.rows * this.engine.cols - this.engine.totalMines} safe tiles on ${this.difficultyLabel} in ${this.elapsedSeconds} seconds.`;
+        } else {
+          const boom = this.engine.explodedCoord ? this.engine.coordName(this.engine.explodedCoord.r, this.engine.explodedCoord.c) : '';
+          titleEl.textContent = 'Mine Detonated!';
+          reasonEl.textContent = `A mine exploded at ${boom}. You revealed ${this.engine.revealedCount} of ${this.engine.rows * this.engine.cols - this.engine.totalMines} safe tiles.`;
+        }
+        this.unselectButtons();
+        this.gameoverModal.classList.add('active');
+        this.selectorMode = 'button';
+        this.activeButtonIndex = 0;
+        const modalBtns = Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+        this.renderModalButtons(modalBtns);
+      }
+
+      /* ==========================================================================
+         4. TACTICAL AUDIO SCANNERS & DIRECT COORDINATE PARSER
+         ========================================================================== */
+      analyzeNeighborhood() {
+        const { r, c } = this.cursor;
+        const cell = this.engine.grid[r][c];
+        const coord = this.engine.spokenCoord(r, c);
+        const neighbors = this.engine.getNeighbors(r, c);
+
+        const flagged = neighbors.filter(n => n.isFlagged);
+        const hidden = neighbors.filter(n => !n.isRevealed && !n.isFlagged);
+        const revealedNums = neighbors.filter(n => n.isRevealed && n.adjacentMines > 0);
+
+        let header = `${coord}`;
+        if (cell.isRevealed) {
+          if (cell.isMine) {
+            header += ' is a mine';
+          } else if (cell.adjacentMines === 0) {
+            header += ' is revealed empty';
+          } else {
+            const rem = cell.adjacentMines - flagged.length;
+            header += `, clue ${cell.adjacentMines} (${rem === 0 ? 'all mines accounted for' : `${rem} more mine${rem === 1 ? '' : 's'} needed`})`;
+          }
+        } else if (cell.isFlagged) {
+          header += ' is flagged';
+        } else {
+          header += ' is unrevealed';
+        }
+
+        const parts = [];
+        if (flagged.length > 0) {
+          parts.push(`${flagged.length} flagged at ${flagged.map(n => this.engine.spokenCoord(n.r, n.c)).join(', ')}`);
+        }
+        if (hidden.length > 0) {
+          parts.push(`${hidden.length} unrevealed at ${hidden.map(n => this.engine.spokenCoord(n.r, n.c)).join(', ')}`);
+        }
+        if (revealedNums.length > 0) {
+          parts.push(`adjacent clues: ${revealedNums.map(n => `${this.engine.spokenCoord(n.r, n.c)} is ${n.adjacentMines}`).join(', ')}`);
+        }
+
+        speechEngine.speak(`${header}. Surrounding: ${parts.length > 0 ? parts.join('; ') : 'all empty'}.`);
+      }
+
+      scanRow() {
+        const r = this.cursor.r;
+        const rowNum = r + 1;
+        const notable = [];
+        let hiddenCount = 0;
+
+        for (let c = 0; c < this.engine.cols; c++) {
+          const cell = this.engine.grid[r][c];
+          const sq = this.engine.spokenCoord(r, c);
+          if (cell.isFlagged) notable.push(`${sq} flagged`);
+          else if (cell.isRevealed && cell.isMine) notable.push(`${sq} mine`);
+          else if (cell.isRevealed && cell.adjacentMines > 0) notable.push(`${sq} clue ${cell.adjacentMines}`);
+          else if (!cell.isRevealed) hiddenCount++;
+        }
+
+        const summary = notable.length > 0 ? notable.join(', ') : 'no flags or clues';
+        speechEngine.speak(`Row ${rowNum}: ${summary}. ${hiddenCount} unrevealed tiles in row.`);
+      }
+
+      scanFile() {
+        const c = this.cursor.c;
+        const fileChar = FILES[c];
+        const notable = [];
+        let hiddenCount = 0;
+
+        for (let r = 0; r < this.engine.rows; r++) {
+          const cell = this.engine.grid[r][c];
+          const sq = this.engine.spokenCoord(r, c);
+          if (cell.isFlagged) notable.push(`${sq} flagged`);
+          else if (cell.isRevealed && cell.isMine) notable.push(`${sq} mine`);
+          else if (cell.isRevealed && cell.adjacentMines > 0) notable.push(`${sq} clue ${cell.adjacentMines}`);
+          else if (!cell.isRevealed) hiddenCount++;
+        }
+
+        const summary = notable.length > 0 ? notable.join(', ') : 'no flags or clues';
+        speechEngine.speak(`Column ${fileChar}: ${summary}. ${hiddenCount} unrevealed tiles in column.`);
+      }
+
+      scanDiagonals() {
+        const { r, c } = this.cursor;
+        const sqName = this.engine.spokenCoord(r, c);
+        const notable = [];
+
+        for (let row = 0; row < this.engine.rows; row++) {
+          for (let col = 0; col < this.engine.cols; col++) {
+            if (row === r && col === c) continue;
+            if (Math.abs(row - r) === Math.abs(col - c)) {
+              const cell = this.engine.grid[row][col];
+              const sq = this.engine.spokenCoord(row, col);
+              if (cell.isFlagged) notable.push(`${sq} flagged`);
+              else if (cell.isRevealed && cell.isMine) notable.push(`${sq} mine`);
+              else if (cell.isRevealed && cell.adjacentMines > 0) notable.push(`${sq} clue ${cell.adjacentMines}`);
+            }
+          }
+        }
+
+        if (notable.length === 0) {
+          speechEngine.speak(`Diagonals through ${sqName} have no flags or numbered clues.`);
+        } else {
+          speechEngine.speak(`Diagonals through ${sqName}: ${notable.join(', ')}.`);
+        }
+      }
+
+      speakFrontierTargets() {
+        const frontier = this.engine.getFrontierTiles();
+        if (frontier.length === 0) {
+          speechEngine.speak("No frontier tiles yet. Reveal any tile to open a region.");
+          return;
+        }
+        const sample = frontier.slice(0, 8).map(t => this.engine.spokenCoord(t.r, t.c)).join(', ');
+        const more = frontier.length > 8 ? `, plus ${frontier.length - 8} more` : '';
+        speechEngine.speak(`${frontier.length} frontier unrevealed tiles adjacent to clues: ${sample}${more}. Press Tab to cycle through them.`);
+      }
+
+      speakFlagsRoster() {
+        const flags = [];
+        for (let r = 0; r < this.engine.rows; r++) {
+          for (let c = 0; c < this.engine.cols; c++) {
+            if (this.engine.grid[r][c].isFlagged) {
+              flags.push(this.engine.spokenCoord(r, c));
+            }
+          }
+        }
+        const minesLeft = this.engine.totalMines - this.engine.flagCount;
+        if (flags.length === 0) {
+          speechEngine.speak(`No flags placed. ${this.engine.totalMines} mines unflagged.`);
+        } else {
+          speechEngine.speak(`${flags.length} flag${flags.length === 1 ? '' : 's'} placed at ${flags.join(', ')}. ${minesLeft} unflagged mines remaining.`);
+        }
+      }
+
+      speakStatusSummary() {
+        const minesLeft = this.engine.totalMines - this.engine.flagCount;
+        const totalSafe = this.engine.rows * this.engine.cols - this.engine.totalMines;
+        const safeLeft = totalSafe - this.engine.revealedCount;
+        const lastEntry = this.engine.actionLog[this.engine.actionLog.length - 1];
+        const lastText = lastEntry ? `Last action: ${lastEntry.action}, ${lastEntry.result}.` : 'No moves made yet.';
+        speechEngine.speak(`${this.difficultyLabel}. ${minesLeft} unflagged mines remaining, ${safeLeft} safe tiles left. Elapsed time ${this.elapsedSeconds} seconds. ${lastText}`);
+      }
+
+      speakTimeAndMines() {
+        const minesLeft = this.engine.totalMines - this.engine.flagCount;
+        speechEngine.speak(`Elapsed time ${this.elapsedSeconds} seconds. ${minesLeft} unflagged mines remaining.`);
+      }
+
+      cycleTabFrontier(forward = true) {
+        if (this.currentScreen !== 'game') return;
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        const frontier = this.engine.getFrontierTiles();
+        if (frontier.length === 0) {
+          speechEngine.speak("No frontier tiles available yet. Press Space to reveal the current tile.");
+          return;
+        }
+
+        if (forward) {
+          this.frontierCycleIndex = (this.frontierCycleIndex + 1) % frontier.length;
+        } else {
+          this.frontierCycleIndex = (this.frontierCycleIndex - 1 + frontier.length) % frontier.length;
+        }
+
+        const target = frontier[this.frontierCycleIndex];
+        this.cursor = { r: target.r, c: target.c };
+        soundEngine.play('frontier-jump');
+        this.announceTile(target.r, target.c);
+        this.render();
+      }
+
+      executeCoordinateCommand(raw) {
+        if (!raw) return;
+        const parts = raw.trim().toUpperCase().split(/\s+/);
+        let mode = 'reveal';
+        let coordToken = parts[0];
+
+        if (parts.length >= 2) {
+          if (parts[0] === 'F' || parts[0] === 'FLAG' || parts[0] === 'M' || parts[0] === 'MARK') {
+            mode = 'flag';
+            coordToken = parts[1];
+          } else if (parts[0] === 'J' || parts[0] === 'JUMP' || parts[0] === 'G' || parts[0] === 'GO') {
+            mode = 'jump';
+            coordToken = parts[1];
+          } else if (parts[0] === 'R' || parts[0] === 'REVEAL') {
+            mode = 'reveal';
+            coordToken = parts[1];
+          }
+        }
+
+        const match = /^([A-P])(\d{1,2})$/.exec(coordToken);
+        if (!match) {
+          soundEngine.play('invalid');
+          speechEngine.speak(`Invalid coordinate "${raw}". Try D5 to reveal, F D5 to flag, or J D5 to jump.`);
+          this.coordInput.focus();
+          this.coordInput.select();
+          return;
+        }
+
+        const colIdx = FILES.indexOf(match[1]);
+        const rowIdx = parseInt(match[2], 10) - 1;
+
+        if (colIdx < 0 || colIdx >= this.engine.cols || rowIdx < 0 || rowIdx >= this.engine.rows) {
+          soundEngine.play('invalid');
+          speechEngine.speak(`Coordinate ${coordToken} is out of bounds for this ${this.engine.rows} by ${this.engine.cols} board.`);
+          this.coordInput.focus();
+          this.coordInput.select();
+          return;
+        }
+
+        this.coordInput.value = '';
+        this.coordInput.blur();
+        this.cursor = { r: rowIdx, c: colIdx };
+        this.selectorMode = 'board';
+        this.unselectButtons();
+
+        if (mode === 'jump') {
+          this.announceTile(rowIdx, colIdx);
+          this.render();
+        } else if (mode === 'flag') {
+          this.handleTileFlag(rowIdx, colIdx);
+        } else {
+          this.handleTileReveal(rowIdx, colIdx);
+        }
+      }
+
+      speakShortcutHelp() {
+        const text = "Keyboard Shortcuts: Use I J K L or Arrow keys to move reticle Up Left Down Right. Press Space or Enter to reveal a tile or chord a satisfied number. Press M or Z to toggle a mine flag. Tab cycles frontier unrevealed tiles. X or Escape returns focus to the board. Press G to open the command box, then type a column letter and row number and press Enter: type D 5 or R D 5 to reveal, F D 5 to toggle a flag, J D 5 to jump the cursor without revealing, or Escape to cancel. A analyzes the 3 by 3 neighborhood around the cursor. R scans Row, F scans Column, D scans Diagonals. W reads Frontier targets, E reads placed Flags, S gives Status, and T announces Time and Mines. C slows speech, B speeds speech, V cycles Voice mode, and H reads this guide.";
+        speechEngine.speak(text);
+      }
+
+      /* ==========================================================================
+         5. 2D SPATIAL NAVIGATION & CLUSTERED KEYBOARD SELECTOR ENGINE
+         ========================================================================== */
+      handleKeyDown(e) {
+        if (document.activeElement === this.coordInput) return;
+
+        const k = e.key.toLowerCase();
+
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'spacebar', 'enter', 'tab'].includes(k) ||
+            (['i', 'j', 'k', 'l', 'm', 'z', 'x', 'g', 'w', 'e', 'r', 'f', 'd', 'a', 's', 't', 'c', 'v', 'b', 'h'].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+          e.preventDefault();
+        }
+
+        if (this.gameoverModal.classList.contains('active')) {
+          this.handleGameOverKeyDown(e);
+          return;
+        }
+
+        // Global accessibility & scanner hotkeys
+        if (k === 'v') { this.cycleVoiceMode(); return; }
+        if (k === 'c') { speechEngine.adjustRate(-0.2); return; }
+        if (k === 'b') { speechEngine.adjustRate(0.2); return; }
+        if (k === 'h' || e.key === '?') { this.speakShortcutHelp(); return; }
+
+        if (this.currentScreen === 'game') {
+          if (k === 'a') { this.analyzeNeighborhood(); return; }
+          if (k === 'r') { this.scanRow(); return; }
+          if (k === 'f') { this.scanFile(); return; }
+          if (k === 'd') { this.scanDiagonals(); return; }
+          if (k === 'w') { this.speakFrontierTargets(); return; }
+          if (k === 'e') { this.speakFlagsRoster(); return; }
+          if (k === 's') { this.speakStatusSummary(); return; }
+          if (k === 't') { this.speakTimeAndMines(); return; }
+          if (k === 'm' || k === 'z') { this.handleTileFlag(); return; }
+          if (k === 'g') {
+            this.coordInput.focus();
+            speechEngine.speak("Enter coordinate command, such as D 5 to reveal, F D 5 to flag, or J D 5 to jump.");
+            return;
+          }
+          if (e.key === 'Tab') {
+            this.cycleTabFrontier(!e.shiftKey);
+            return;
+          }
+        }
+
+        if (e.key === 'Escape' || k === 'x') {
+          if (this.selectorMode === 'button' && this.currentScreen === 'game') {
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            this.announceTile(this.cursor.r, this.cursor.c);
+            this.render();
+          }
+          return;
+        }
+
+        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+          if (this.selectorMode === 'button' || this.currentScreen === 'starter') {
+            const buttons = this.getSelectableButtons();
+            const btn = buttons[this.activeButtonIndex];
+            if (btn) {
+              soundEngine.play('btn-click');
+              btn.click();
+            }
+          } else {
+            this.handleTileReveal();
+          }
+          return;
+        }
+
+        // Directional navigation: Arrows + I/J/K/L
+        let dirKey = null;
+        if (e.key === 'ArrowUp' || k === 'i') dirKey = 'ArrowUp';
+        else if (e.key === 'ArrowDown' || k === 'k') dirKey = 'ArrowDown';
+        else if (e.key === 'ArrowLeft' || k === 'j') dirKey = 'ArrowLeft';
+        else if (e.key === 'ArrowRight' || k === 'l') dirKey = 'ArrowRight';
+
+        if (dirKey) {
+          if (this.selectorMode === 'board' && this.currentScreen === 'game') {
+            this.navigateFromBoard(dirKey);
+          } else {
+            this.navigateFromButton(dirKey);
+          }
+        }
+      }
+
+      navigateFromBoard(key) {
+        let dr = 0, dc = 0;
+        if (key === 'ArrowUp') dr = -1;
+        else if (key === 'ArrowDown') dr = 1;
+        else if (key === 'ArrowLeft') dc = -1;
+        else if (key === 'ArrowRight') dc = 1;
+
+        const nr = this.cursor.r + dr;
+        const nc = this.cursor.c + dc;
+
+        if (nr >= 0 && nr < this.engine.rows && nc >= 0 && nc < this.engine.cols) {
+          this.cursor = { r: nr, c: nc };
+          this.unselectButtons();
+          this.announceTile(nr, nc);
+          this.render();
+        } else {
+          this.transitionFromBoardToButtons(key);
+        }
+      }
+
+      transitionFromBoardToButtons(dirKey) {
+        const buttons = this.getSelectableButtons();
+        const activeSqEl = this.boardEl.querySelector('.cursor-sq') || this.boardEl;
+        const fromRect = activeSqEl.getBoundingClientRect();
+
+        const bestBtn = this.findBestSpatialNeighbor(fromRect, dirKey, buttons);
+        if (bestBtn) {
+          this.selectorMode = 'button';
+          this.activeButtonIndex = buttons.indexOf(bestBtn);
+          soundEngine.play('tick-light');
+          this.announceButton(bestBtn);
+          this.render();
+        } else {
+          soundEngine.play('edge-bump');
+          speechEngine.speak(`Board edge at ${this.engine.spokenCoord(this.cursor.r, this.cursor.c)}`);
+        }
+      }
+
+      navigateFromButton(dirKey) {
+        const buttons = this.getSelectableButtons();
+        if (buttons.length === 0) return;
+
+        const currentBtn = buttons[this.activeButtonIndex] || buttons[0];
+        const fromRect = currentBtn.getBoundingClientRect();
+        const boardRect = this.boardEl.getBoundingClientRect();
+
+        const neighborBtn = this.findBestSpatialNeighbor(fromRect, dirKey, buttons.filter(b => b !== currentBtn));
+
+        if (this.currentScreen === 'game') {
+          const movesTowardsBoard = this.isDirectionTowardsRect(fromRect, boardRect, dirKey);
+          if (movesTowardsBoard && (!neighborBtn || this.getRectDistance(fromRect, boardRect) < this.getRectDistance(fromRect, neighborBtn.getBoundingClientRect()))) {
+            this.selectorMode = 'board';
+            this.unselectButtons();
+            this.announceTile(this.cursor.r, this.cursor.c);
+            this.render();
+            return;
+          }
+        }
+
+        if (neighborBtn) {
+          this.activeButtonIndex = buttons.indexOf(neighborBtn);
+          soundEngine.play('btn-click');
+          this.announceButton(neighborBtn);
+          this.render();
+        }
+      }
+
+      findBestSpatialNeighbor(fromRect, dirKey, candidates) {
+        let bestCandidate = null;
+        let minScore = Infinity;
+
+        const fromCenter = {
+          x: fromRect.left + fromRect.width / 2,
+          y: fromRect.top + fromRect.height / 2
+        };
+
+        candidates.forEach(cand => {
+          const rect = cand.getBoundingClientRect();
+          const candCenter = {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2
+          };
+
+          const dx = candCenter.x - fromCenter.x;
+          const dy = candCenter.y - fromCenter.y;
+
+          let isCorrectDirection = false;
+          let primaryDist = 0;
+          let secondaryDist = 0;
+
+          if (dirKey === 'ArrowRight' && dx > 5) {
+            isCorrectDirection = true; primaryDist = dx; secondaryDist = Math.abs(dy);
+          } else if (dirKey === 'ArrowLeft' && dx < -5) {
+            isCorrectDirection = true; primaryDist = -dx; secondaryDist = Math.abs(dy);
+          } else if (dirKey === 'ArrowDown' && dy > 5) {
+            isCorrectDirection = true; primaryDist = dy; secondaryDist = Math.abs(dx);
+          } else if (dirKey === 'ArrowUp' && dy < -5) {
+            isCorrectDirection = true; primaryDist = -dy; secondaryDist = Math.abs(dx);
+          }
+
+          if (isCorrectDirection) {
+            const score = primaryDist + secondaryDist * 2.2;
+            if (score < minScore) {
+              minScore = score;
+              bestCandidate = cand;
+            }
+          }
+        });
+
+        return bestCandidate;
+      }
+
+      isDirectionTowardsRect(fromRect, targetRect, dirKey) {
+        const fromCenter = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 };
+        const targetCenter = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
+
+        if (dirKey === 'ArrowLeft' && targetCenter.x < fromCenter.x) return true;
+        if (dirKey === 'ArrowRight' && targetCenter.x > fromCenter.x) return true;
+        if (dirKey === 'ArrowUp' && targetCenter.y < fromCenter.y) return true;
+        if (dirKey === 'ArrowDown' && targetCenter.y > fromCenter.y) return true;
+        return false;
+      }
+
+      getRectDistance(rectA, rectB) {
+        const centerA = { x: rectA.left + rectA.width / 2, y: rectA.top + rectA.height / 2 };
+        const centerB = { x: rectB.left + rectB.width / 2, y: rectB.top + rectB.height / 2 };
+        return Math.hypot(centerB.x - centerA.x, centerB.y - centerA.y);
+      }
+
+      handleGameOverKeyDown(e) {
+        const modalBtns = Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+        if (modalBtns.length === 0) return;
+        const k = e.key.toLowerCase();
+
+        if (['arrowleft', 'arrowup', 'arrowright', 'arrowdown', 'i', 'j', 'k', 'l', 'tab'].includes(k)) {
+          const step = e.shiftKey ? modalBtns.length - 1 : 1;
+          this.activeButtonIndex = (this.activeButtonIndex + step) % modalBtns.length;
+          soundEngine.play('tick-light');
+          this.announceButton(modalBtns[this.activeButtonIndex]);
+          this.renderModalButtons(modalBtns);
+        } else if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+          const btn = modalBtns[this.activeButtonIndex] || modalBtns[0];
+          soundEngine.play('btn-click');
+          btn.click();
+        }
+      }
+
+      announceTile(r, c, isInspecting = false) {
+        const cell = this.engine.grid[r][c];
+        const sqName = this.engine.spokenCoord(r, c);
+        const isDark = (r + c) % 2 === 1;
+
+        let text = isInspecting ? `Inspecting ${sqName}` : sqName;
+
+        if (cell.isFlagged) {
+          soundEngine.play('flag-hover');
+          if (this.engine.isGameOver && !cell.isMine) {
+            text += ', false flag (no mine)';
+          } else {
+            text += ', flagged';
+          }
+        } else if (cell.isRevealed) {
+          if (cell.isMine) {
+            soundEngine.play('invalid');
+            text += ', mine';
+          } else if (cell.adjacentMines === 0) {
+            soundEngine.play('revealed-zero');
+            text += ', empty';
+          } else {
+            soundEngine.play('revealed-num', cell.adjacentMines);
+            const neighbors = this.engine.getNeighbors(r, c);
+            const flagCount = neighbors.filter(n => n.isFlagged).length;
+            const rem = cell.adjacentMines - flagCount;
+            if (rem === 0) {
+              text += `, clue ${cell.adjacentMines}, satisfied`;
+            } else {
+              text += `, clue ${cell.adjacentMines}`;
+            }
+          }
+        } else {
+          soundEngine.play(isDark ? 'tick-dark' : 'tick-light');
+          text += ', unrevealed';
+        }
+
+        speechEngine.speak(text);
+      }
+
+      announceButton(btnEl) {
+        let label = btnEl.dataset.label || btnEl.innerText || btnEl.getAttribute('aria-label') || "Button";
+        if (btnEl.id === 'btn-sound' || btnEl.id === 'starter-btn-earcons') {
+          label += `: ${soundEngine.muted ? "Off" : "On"}`;
+        } else if (btnEl.id === 'btn-voice-mode' || btnEl.id === 'starter-btn-voicemode') {
+          label += `: ${speechEngine.mode === 'builtin' ? "Built-in Voice" : (speechEngine.mode === 'aria' ? "Screen Reader ARIA Only" : "Muted")}`;
+        } else if (btnEl.id === 'starter-btn-firstsafe') {
+          label += `: ${this.firstClickSafe ? "ON" : "OFF"}`;
+        }
+        speechEngine.speak(label);
+      }
+
+      triggerSelectorShake() {
+        this.isShaking = true;
+        const activeSquare = this.boardEl.querySelector('.cursor-sq');
+        if (activeSquare) {
+          activeSquare.classList.remove('cursor-shake');
+          void activeSquare.offsetWidth;
+          activeSquare.classList.add('cursor-shake');
+        }
+        setTimeout(() => { this.isShaking = false; }, 250);
+      }
+
+      /* ==========================================================================
+         6. DOM RENDERING
+         ========================================================================== */
+      render() {
+        if (this.currentScreen === 'game') {
+          this.renderHUD();
+          this.renderBoard();
+          this.renderLog();
+        }
+        this.renderButtons();
+      }
+
+      renderHUD() {
+        const minesLeft = this.engine.totalMines - this.engine.flagCount;
+        const sign = minesLeft < 0 ? '-' : '';
+        this.minesCounter.textContent = `${sign}${Math.abs(minesLeft).toString().padStart(3, '0')}`;
+        this.hudGridInfo.textContent = `${this.difficultyLabel} (${this.engine.totalMines} mines)`;
+
+        const totalSafe = this.engine.rows * this.engine.cols - this.engine.totalMines;
+        const safeLeft = Math.max(0, totalSafe - this.engine.revealedCount);
+        this.safeRemainingText.textContent = `${safeLeft} safe tile${safeLeft === 1 ? '' : 's'} left`;
+
+        if (this.inspectingBoard) {
+          this.statusText.textContent = 'Inspecting Minefield';
+          this.statusDot.className = 'status-dot dot-win';
+        } else if (this.engine.isGameOver && this.engine.isVictory) {
+          this.statusText.textContent = 'Board Cleared!';
+          this.statusDot.className = 'status-dot dot-win';
+        } else if (this.engine.isGameOver) {
+          this.statusText.textContent = 'Mine Detonated';
+          this.statusDot.className = 'status-dot dot-danger';
+        } else {
+          this.statusText.textContent = 'Active Sweep';
+          this.statusDot.className = 'status-dot';
+        }
+
+        this.matchResultBtn.style.display = this.engine.isGameOver ? 'inline-flex' : 'none';
+      }
+
+      renderBoard() {
+        const { rows, cols } = this.engine;
+        this.boardEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        this.boardEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        this.boardEl.innerHTML = '';
+
+        const fontSize = cols >= 16 ? '0.95rem' : (cols >= 12 ? '1.15rem' : '1.45rem');
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = this.engine.grid[r][c];
+            const isDark = (r + c) % 2 === 1;
+            const coord = this.engine.coordName(r, c);
+            const spoken = this.engine.spokenCoord(r, c);
+
+            const tile = document.createElement('div');
+            tile.className = `mine-tile ${cell.isRevealed ? 'tile-revealed' : `tile-hidden ${isDark ? 'tile-dark' : 'tile-light'}`}`;
+            tile.setAttribute('role', 'gridcell');
+            tile.setAttribute('tabindex', '-1');
+
+            let stateDesc = 'unrevealed';
+            if (cell.isFlagged) {
+              if (this.engine.isGameOver && !cell.isMine) {
+                tile.classList.add('tile-false-flag');
+                stateDesc = 'false flag';
+                tile.innerHTML += `<svg class="tile-svg" viewBox="0 0 24 24"><use href="#icon-false-flag"></use></svg>`;
+              } else {
+                tile.classList.add('tile-flagged');
+                stateDesc = 'flagged';
+                tile.innerHTML += `<svg class="tile-svg" viewBox="0 0 24 24"><use href="#icon-flag"></use></svg>`;
+              }
+            } else if (cell.isRevealed) {
+              if (cell.isMine) {
+                const isBoom = this.engine.explodedCoord && this.engine.explodedCoord.r === r && this.engine.explodedCoord.c === c;
+                tile.classList.add(isBoom ? 'tile-mine-exploded' : 'tile-mine-revealed');
+                stateDesc = 'mine';
+                tile.innerHTML += `<svg class="tile-svg" viewBox="0 0 24 24"><use href="#icon-mine"></use></svg>`;
+              } else if (cell.adjacentMines > 0) {
+                stateDesc = `clue ${cell.adjacentMines}`;
+                const numSpan = document.createElement('span');
+                numSpan.className = `tile-number num-${cell.adjacentMines}`;
+                numSpan.style.fontSize = fontSize;
+                numSpan.textContent = cell.adjacentMines;
+                tile.appendChild(numSpan);
+              } else {
+                stateDesc = 'empty';
+              }
+            }
+
+            if (cols <= 12 || r === 0 || c === 0) {
+              const tag = document.createElement('span');
+              tag.className = 'coord-tag';
+              tag.textContent = coord;
+              tile.appendChild(tag);
+            }
+
+            tile.setAttribute('aria-label', `${spoken}, ${stateDesc}`);
+
+            if (this.selectorMode === 'board' && this.cursor.r === r && this.cursor.c === c) {
+              tile.classList.add('cursor-sq');
+              if (this.isShaking) tile.classList.add('cursor-shake');
+              tile.setAttribute('tabindex', '0');
+              tile.focus({ preventScroll: true });
+            }
+
+            tile.addEventListener('click', () => {
+              this.cursor = { r, c };
+              this.handleTileReveal(r, c);
+            });
+            tile.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              this.cursor = { r, c };
+              this.handleTileFlag(r, c);
+            });
+
+            this.boardEl.appendChild(tile);
+          }
+        }
+      }
+
+      renderLog() {
+        this.historyBody.innerHTML = '';
+        const log = this.engine.actionLog;
+        this.moveCounter.textContent = `${log.length} action${log.length === 1 ? '' : 's'}`;
+
+        log.forEach((entry, idx) => {
+          const tr = document.createElement('tr');
+          const cls = entry.type === 'flag' ? 'log-action-flag'
+                    : (entry.type === 'chord' ? 'log-action-chord'
+                    : (entry.type === 'mine' ? 'log-action-mine' : 'log-action-reveal'));
+          tr.innerHTML = `
+            <td style="color:#64748b; font-weight:700;">${idx + 1}.</td>
+            <td class="${cls}">${entry.action}</td>
+            <td style="color:#e2e8f0; font-weight:600;">${entry.result}</td>
+          `;
+          this.historyBody.appendChild(tr);
+        });
+
+        const scrollContainer = document.getElementById('history-scroll');
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+
+      renderButtons() {
+        if (this.gameoverModal.classList.contains('active')) {
+          const modalBtns = Array.from(this.gameoverModal.querySelectorAll('.selectable'));
+          this.renderModalButtons(modalBtns);
+          return;
+        }
+        const buttons = this.getSelectableButtons();
+        buttons.forEach((btn, idx) => {
+          if (this.selectorMode === 'button' && idx === this.activeButtonIndex) {
+            btn.classList.add('selector-btn-active');
+            btn.focus({ preventScroll: true });
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            btn.classList.remove('selector-btn-active');
+            if (document.activeElement === btn) {
+              btn.blur();
+            }
+          }
+        });
+      }
+
+      renderModalButtons(modalBtns) {
+        modalBtns.forEach((btn, idx) => {
+          if (idx === this.activeButtonIndex) {
+            btn.classList.add('selector-btn-active');
+            btn.focus({ preventScroll: true });
+          } else {
+            btn.classList.remove('selector-btn-active');
+            if (document.activeElement === btn) {
+              btn.blur();
+            }
+          }
+        });
+      }
+    }
+
+    window.addEventListener('load', () => {
+      new MinesweeperUI();
+    });
+  </script>
+</body>
+</html>
