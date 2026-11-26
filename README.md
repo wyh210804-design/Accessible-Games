@@ -1,0 +1,1 @@
+This program provides a range of basic computer games that are totally independent of visual display by using full text-to-speech to deliver information and many hotkeys designed specifically to help visualise the game board. 
